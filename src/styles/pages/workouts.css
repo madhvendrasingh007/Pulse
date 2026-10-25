@@ -210,7 +210,7 @@
 .wk-card-foot .workout-completion{flex:1 1 200px}
 
 /* Wide screens: sets on the left, demo on the right */
-@media(min-width:1050px){
+@media(min-width:900px){
   .wk-card.has-media{grid-template-columns:minmax(0,1.35fr) minmax(250px,.65fr);grid-template-areas:"head head" "progress progress" "sets demo" "foot foot";align-items:start}
   .wk-card.has-media>.wk-card-head{grid-area:head}
   .wk-card.has-media>.wk-progress{grid-area:progress}

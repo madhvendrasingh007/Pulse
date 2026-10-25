@@ -1,14 +1,16 @@
+// FILE NAME: src/lib/pulse/themes.ts
+
 export const PULSE_THEMES = [
-  { id: "obsidian", name: "Obsidian", group: "Dark", bg: "#0c0d0f", accent: "#8fb9a8" },
-  { id: "gold", name: "Noir Gold", group: "Dark", bg: "#121110", accent: "#b8a47a" },
-  { id: "midnight", name: "Midnight", group: "Dark", bg: "#0a1020", accent: "#7aa2ff" },
-  { id: "emerald", name: "Emerald", group: "Dark", bg: "#07130f", accent: "#4fd1a1" },
-  { id: "plum", name: "Plum Dusk", group: "Dark", bg: "#130b16", accent: "#d58bff" },
-  { id: "nord", name: "Nord", group: "Dark", bg: "#2e3440", accent: "#88c0d0" },
-  { id: "dracula", name: "Dracula", group: "Dark", bg: "#282a36", accent: "#bd93f9" },
+  { id: "obsidian", name: "Obsidian", group: "Dark", bg: "#101113", accent: "#9bc7b3" },
+  { id: "gold", name: "Noir Gold", group: "Dark", bg: "#151412", accent: "#c6b287" },
+  { id: "midnight", name: "Midnight", group: "Dark", bg: "#0b1221", accent: "#8eafff" },
+  { id: "emerald", name: "Emerald", group: "Dark", bg: "#0c1713", accent: "#61d2a6" },
+  { id: "plum", name: "Plum Dusk", group: "Dark", bg: "#17101b", accent: "#d7a0f0" },
+  { id: "nord", name: "Nord", group: "Dark", bg: "#2e3440", accent: "#9bd1dc" },
+  { id: "dracula", name: "Dracula", group: "Dark", bg: "#282a36", accent: "#c6a0ff" },
   { id: "catppuccin", name: "Catppuccin", group: "Dark", bg: "#1e1e2e", accent: "#cba6f7" },
-  { id: "ivory", name: "Ivory Luxe", group: "Light", bg: "#f3eee4", accent: "#a67c37" },
-  { id: "cloud", name: "Cloud", group: "Light", bg: "#eceff4", accent: "#4f6bed" },
+  { id: "ivory", name: "Ivory Luxe", group: "Light", bg: "#f2eee6", accent: "#92703d" },
+  { id: "cloud", name: "Cloud", group: "Light", bg: "#edf1f6", accent: "#526bd4" },
 ] as const;
 
 export type PulseTheme = (typeof PULSE_THEMES)[number]["id"];

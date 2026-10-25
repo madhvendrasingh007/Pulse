@@ -114,7 +114,6 @@ export function AppSidebar({ page, setPage, mobileMenuOpen, setMobileMenuOpen, g
           </button>)}
       </nav>
       <div className="sidebar-bottom">
-        <div className="streak-mini"><span className="streak-icon"><Flame size={16}/></span><div><strong>Your personal dashboard</strong><small>Built around your routine</small></div><ArrowRight size={15}/></div>
         <div className="side-user"><div className="avatar small">{guestMode?"G":"M"}</div><div className="side-user-text"><strong>{guestMode?"Guest viewer":"Madhvendra Singh"}</strong><small>{guestMode?"Read-only access":"Personal space"}</small></div></div>
       </div>
     </aside>

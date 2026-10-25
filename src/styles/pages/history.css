@@ -25,6 +25,15 @@
   display:flex;flex-direction:column;gap:var(--hs-gap);
   width:100%;max-width:1280px;margin-inline:auto;color:var(--hs-text);font-size:14px;line-height:1.45;
 }
+
+/* Keep snapshot controls compact when the saved notice appears. */
+.app-shell .page-history-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 18px;width:100%;box-sizing:border-box;min-width:0;overflow:hidden}
+.app-shell .page-history-copy{display:grid;gap:3px;min-width:0}
+.app-shell .page-history-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;min-width:0}
+.app-shell .page-history-auto{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 8px;border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:10px;white-space:nowrap}
+.app-shell .page-history-auto input{accent-color:var(--accent)}
+.app-shell .page-history-saved{grid-column:1/-1;min-width:0;max-width:100%;overflow-wrap:anywhere;color:var(--lime);font-size:9px}
+@media(max-width:760px){.app-shell .page-history-controls{grid-template-columns:minmax(0,1fr);align-items:start}.app-shell .page-history-actions{justify-content:flex-start;width:100%}.app-shell .page-history-controls .secondary-btn{flex:1 1 auto}}
 .hs *,.hs *::before,.hs *::after{box-sizing:border-box}
 .hs button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hs :focus-visible{outline:2px solid var(--hs-accent);outline-offset:2px}
