@@ -6,7 +6,7 @@ import { Apple, ArrowRight, Check, ChevronLeft, ChevronRight, Dumbbell, Flame, W
 import { calculateEnergy, type EnergyProfile } from "@/lib/calculations/energy";
 import { SavedPageHistory } from "@/components/pages/history-snapshots";
 import { type PlannerEvent } from "@/components/planner-manager";
-import { localDay, eventDay, fmt, habitOnDate, habitDoneOnDate } from "@/lib/pulse/shared";
+import { localDay, eventDay, fmt, habitOnDate, habitDoneOnDate, weekKeys } from "@/lib/pulse/shared";
 import type { Page, Food, Habit, WeightLog, WeeklyExercise, WorkoutHistoryEntry, WorkoutCompletionEntry, WorkoutWeekArchiveEntry, PageHistoryEntry } from "@/lib/pulse/shared";
 
 type HistoryData={foods:Food[];habits:Habit[];weights:WeightLog[];weeklyWorkouts:Record<string,WeeklyExercise[]>;workoutHistory:WorkoutHistoryEntry[];workoutCompletions:WorkoutCompletionEntry[];workoutWeekHistory:WorkoutWeekArchiveEntry[];pageHistory:PageHistoryEntry[];exerciseBurns:Record<string,number>;events:PlannerEvent[]};
@@ -18,6 +18,7 @@ const spot=(event:ReactPointerEvent<HTMLElement>)=>{const box=event.currentTarge
 export function CalendarHistory({data,date,setDate,setPage,profile,activityFactor}:{data:HistoryData;date:string;setDate:(d:string)=>void;setPage:(p:Page)=>void;profile:EnergyProfile;activityFactor:number}){
   const [month,setMonth]=useState(()=>new Date(date+"T12:00:00"));
   const [printReq,setPrintReq]=useState<{mode:ReportMode;n:number}|null>(null);
+  const today=localDay();
   const year=month.getFullYear(),monthIndex=month.getMonth(),firstDay=new Date(year,monthIndex,1).getDay(),daysInMonth=new Date(year,monthIndex+1,0).getDate();
   const dates=Array.from({length:daysInMonth},(_,i)=>localDay(new Date(year,monthIndex,i+1,12)));
   const stepMonth=(amount:number)=>setMonth(current=>new Date(current.getFullYear(),current.getMonth()+amount,1));
@@ -28,8 +29,21 @@ export function CalendarHistory({data,date,setDate,setPage,profile,activityFacto
       if((result[completedDate]??[]).some(log=>log.workoutId===item.id))continue;
       (result[completedDate]??=[]).push({id:`legacy-${item.id}-${completedDate}`,workoutId:item.id,date:completedDate,name:item.name,focus:item.focus??"General",sets:item.sets,reps:item.reps,rest:item.rest,actualSets:[],completed:true,recordedAt:completedDate});
     }
+    const todayKey=weekKeys[new Date(`${today}T12:00:00`).getDay()];
+    const todayPlan=data.weeklyWorkouts[todayKey]??[];
+    if(todayPlan.length){
+      const savedToday=result[today]??[];
+      result[today]=todayPlan.map(item=>{
+        const match=savedToday.find(log=>log.workoutId===item.id)
+          ??savedToday.find(log=>log.name.trim().toLocaleLowerCase()===item.name.trim().toLocaleLowerCase());
+        return match?{...match,workoutId:item.id,name:item.name,focus:item.focus??match.focus,sets:item.sets,reps:item.reps,rest:item.rest,actualSets:match.actualSets?.length?match.actualSets:item.actualSets}
+          :{id:`today-plan-${item.id}`,workoutId:item.id,date:today,name:item.name,focus:item.focus??"General",sets:item.sets,reps:item.reps,rest:item.rest,actualSets:item.actualSets,completed:item.completedDates?.includes(today)??false,recordedAt:today};
+      });
+    }else{
+      result[today]=[];
+    }
     return result;
-  },[data.workoutCompletions,data.weeklyWorkouts]);
+  },[data.workoutCompletions,data.weeklyWorkouts,today]);
   const recordDates=new Set<string>([...data.foods.map(f=>f.date.slice(0,10)),...Object.keys(data.exerciseBurns),...data.weights.map(w=>w.date.slice(0,10)),...data.events.map(e=>eventDay(e.date)),...data.habits.flatMap(h=>Object.keys(h.completions??{})),...Object.values(logsByDate).flat().map(entry=>entry.date),...data.workoutHistory.map(entry=>localDay(new Date(entry.savedAt))),...data.workoutWeekHistory.flatMap(entry=>entry.completions.map(log=>log.date)),...data.pageHistory.map(entry=>localDay(new Date(entry.savedAt)))]);
   const selectedFoods=data.foods.filter(f=>f.date.slice(0,10)===date),selectedHabits=data.habits.filter(h=>habitOnDate(h,date)),doneHabits=selectedHabits.filter(h=>habitDoneOnDate(h,date));
   const completedWorkouts=logsByDate[date]??[],selectedEvents=data.events.filter(e=>eventDay(e.date)===date),weight=data.weights.filter(w=>w.date.slice(0,10)===date).slice(-1)[0],exercise=data.exerciseBurns[date]??0;

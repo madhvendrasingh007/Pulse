@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { CSSProperties, Dispatch, SetStateAction } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
-import { ArrowRight, Check, ChevronDown, Dumbbell, Pencil, Plus, X, Trash2, Archive, RotateCcw, FileDown, Wrench } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Dumbbell, ImagePlus, Pencil, Plus, X, Trash2, Archive, RotateCcw, FileDown, Wrench } from "lucide-react";
 
 import { createLocalId, dayNames, weekKeys, localDay } from "@/lib/pulse/shared";
 import type { WeeklyExercise, WorkoutHistoryEntry, WorkoutCompletionEntry, WorkoutWeekArchiveEntry } from "@/lib/pulse/shared";
@@ -221,7 +221,13 @@ export function WeeklyWorkoutPlanner({addRequest,plans,plansReady,setPlans,histo
             <div className="wk-icons"><button className="wk-icon" aria-label={`Edit ${item.name}`} onClick={()=>openEdit(item)}><Pencil size={16}/></button><button className="wk-icon danger" aria-label={`Remove ${item.name}`} onClick={()=>remove(item.id)}><Trash2 size={16}/></button></div>
           </header>
           {rows.length>0&&<div className="wk-progress"><div className="wk-bar"><i style={{transform:`scaleX(${Math.min(1,done/Math.max(1,rows.length))})`}}/></div><small>{done}/{rows.length} sets done</small></div>}
-          {item.mediaUrl&&(hasImg?<div className="wk-demo-block"><button type="button" className="wk-demo-toggle" onClick={()=>setHiddenDemo(s=>({...s,[item.id]:!s[item.id]}))}>{demoHidden?"Show demo":"Hide demo"} <ChevronDown size={14} style={{transform:demoHidden?"none":"rotate(180deg)"}}/></button>{!demoHidden&&<button type="button" className="wk-demo" onClick={()=>setZoom({url:item.mediaUrl,name:item.name})} aria-label={`Enlarge ${item.name} demo`}><img src={item.mediaUrl} alt={`${item.name} demo`} loading="eager" decoding="async"/><span>Tap to enlarge</span></button>}</div>:wkIsVideo(item.mediaUrl)?<div className="wk-demo-block"><video className="wk-video" src={item.mediaUrl} controls playsInline preload="metadata" aria-label={`${item.name} exercise demo`}/></div>:<a href={item.mediaUrl} target="_blank" rel="noreferrer" className="wk-guide-link"><ArrowRight size={15}/> Open exercise guide</a>)}
+          {item.mediaUrl?<div className="wk-demo-block">
+            <div className="wk-demo-actions">
+              <button type="button" className="wk-demo-toggle" onClick={()=>setHiddenDemo(s=>({...s,[item.id]:!s[item.id]}))}>{demoHidden?"Show demo":"Hide demo"} <ChevronDown size={14} style={{transform:demoHidden?"none":"rotate(180deg)"}}/></button>
+              {!readOnly&&<><button type="button" className="wk-demo-toggle" onClick={()=>openEdit(item)}>Replace URL</button><button type="button" className="wk-demo-toggle is-danger" onClick={()=>patch(item.id,current=>({...current,mediaUrl:""}))}>Remove demo <X size={14}/></button></>}
+            </div>
+            {!demoHidden&&(hasImg?<button type="button" className="wk-demo" onClick={()=>setZoom({url:item.mediaUrl,name:item.name})} aria-label={`Enlarge ${item.name} demo`}><img src={item.mediaUrl} alt={`${item.name} demo`} loading="eager" decoding="async"/><span>Tap to enlarge</span></button>:wkIsVideo(item.mediaUrl)?<video className="wk-video" src={item.mediaUrl} controls playsInline preload="metadata" aria-label={`${item.name} exercise demo`}/>:<a href={item.mediaUrl} target="_blank" rel="noreferrer" className="wk-guide-link"><ArrowRight size={15}/> Open exercise guide</a>)}
+          </div>:!readOnly&&<button type="button" className="wk-btn wk-add-demo" onClick={()=>openEdit(item)}><ImagePlus size={15}/> Add GIF or demo</button>}
           <div className="wk-sets">
             <div className="wk-set-head"><span>Set</span><span>Reps</span><span>Kg</span><span>Done</span></div>
             {rows.map((s,i)=>{const extra=i>=item.sets;return <div className={`wk-set ${s.done?"is-done":""}`} key={i}><span className="wk-set-n">{i+1}{extra&&<em>Extra</em>}</span><input aria-label={`${item.name} set ${i+1} reps`} inputMode="numeric" type="number" min="0" placeholder={item.reps} value={s.reps} onChange={e=>updateSet(item,i,{reps:e.target.value})}/><input aria-label={`${item.name} set ${i+1} weight`} inputMode="decimal" type="number" min="0" step="0.5" placeholder="0" value={s.weight} onChange={e=>updateSet(item,i,{weight:e.target.value})}/><div className="wk-set-end"><button type="button" aria-pressed={!!s.done} aria-label={`Mark set ${i+1} done`} className={`wk-check ${s.done?"is-checked":""}`} onClick={()=>updateSet(item,i,{done:!s.done})}><Check size={14} strokeWidth={3}/></button>{extra&&<button type="button" className="wk-icon danger sm" aria-label={`Remove set ${i+1}`} onClick={()=>removeSet(item,i)}><X size={14}/></button>}</div></div>})}
