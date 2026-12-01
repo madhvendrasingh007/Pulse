@@ -181,7 +181,6 @@
 .wk-demo-toggle:hover{background:var(--wk-soft);color:var(--wk-text)}
 .wk-demo-toggle.is-danger{color:var(--wk-danger);border-color:color-mix(in srgb,var(--wk-danger) 35%,var(--wk-border))}
 .wk-demo-toggle.is-danger:hover{background:color-mix(in srgb,var(--wk-danger) 10%,var(--wk-surface));border-color:var(--wk-danger)}
-.wk-add-demo{justify-self:start;width:max-content}
 .wk-demo{position:relative;display:block;width:100%;aspect-ratio:16/10;max-height:400px;padding:0;overflow:hidden;border:1px solid var(--wk-border);border-radius:16px;background:var(--wk-bg);cursor:zoom-in;animation:wk-open .4s var(--wk-ease) both}
 .wk-demo img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .5s var(--wk-ease)}
 .wk-demo:hover img{transform:scale(1.03)}
