@@ -331,7 +331,7 @@ export function AppMobileNav({ page, setPage, guestMode = false }: { page: Page;
       <Icon size={20} strokeWidth={page === tab.name ? 2.5 : 1.8}/><span>{tab.label}</span>
     </button>;
   };
-  return <nav ref={navRef} className="mobile-nav" aria-label="Quick navigation" data-has-active={active >= 0} style={{ "--mi": active >= 0 ? active : 0 } as CSSProperties}>
+  return <nav ref={navRef} className="mobile-nav" aria-label="Quick navigation" data-has-active={active >= 0} style={{ "--mi": active >= 0 ? active : 0, "--mc": tabs.length } as CSSProperties}>
     <span className="mn-glider" aria-hidden="true"><i/></span>
     {tabs.map(tabButton)}
   </nav>;

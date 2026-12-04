@@ -276,3 +276,15 @@
   .app-shell .top-actions{gap:4px}
   .app-shell .sync-badge{display:none}
 }
+
+/* ===== Bottom bar: evenly spaced, fits any phone width, keeps all tabs (incl. History) ===== */
+@media(max-width:900px){
+  .app-shell nav.mobile-nav{display:grid;grid-template-columns:repeat(var(--mc,6),minmax(0,1fr));left:50%;bottom:calc(10px + env(safe-area-inset-bottom));width:min(calc(100vw - 20px),460px);max-width:none;height:66px;padding:6px;overflow:visible;border-radius:26px}
+  .app-shell nav.mobile-nav .mn-glider{top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / var(--mc,6));transform:translateX(calc(var(--mi,0) * 100%))}
+  .app-shell nav.mobile-nav .mn-tab{width:100%;min-width:0;height:54px;gap:3px;border-radius:19px}
+  .app-shell nav.mobile-nav .mn-tab span{font-size:10px;font-weight:650}
+  .app-shell nav.mobile-nav .mn-tab.active span{font-weight:750}
+  .app-shell nav.mobile-nav .mn-tab.active svg{transform:translateY(-1px) scale(1.1)}
+  .app-shell .main-area{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){.app-shell nav.mobile-nav{grid-template-columns:repeat(var(--mc,6),minmax(0,1fr));height:62px}.app-shell nav.mobile-nav .mn-tab span{font-size:9px}}
