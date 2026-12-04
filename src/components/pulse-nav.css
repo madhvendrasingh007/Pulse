@@ -242,3 +242,37 @@
 .guest-exit:hover{transform:translateY(-1px);border-color:var(--accent)}
 .guest-exit:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:600px){.guest-exit{min-height:32px;padding:0 9px}.guest-exit span{display:none}}
+
+/* ===== Sync badge + uncluttered mobile topbar ===== */
+.app-shell .crumb-stack{display:flex;flex-direction:column;min-width:0;gap:1px}
+.app-shell .crumb-date{display:none;color:var(--muted);font-size:11px;font-weight:500;line-height:1.2}
+.app-shell .sync-badge{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border:1px solid var(--border);border-radius:99px;background:var(--surface);color:var(--muted);font:600 var(--t-sm)/1 var(--nav-font);cursor:pointer;transition:border-color .25s,color .25s,transform .25s var(--ease)}
+.app-shell .sync-badge:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--glow) 45%,var(--border))}
+.app-shell .sync-badge.is-saved svg{color:var(--glow)}
+.app-shell .sync-badge.is-offline,.app-shell .sync-badge.is-error{color:var(--text);border-color:color-mix(in srgb,#f2bd4d 55%,var(--border))}
+.app-shell .sync-badge.is-offline svg,.app-shell .sync-badge.is-error svg{color:#f2bd4d}
+.app-shell .sync-badge .spin{animation:sync-spin 1s linear infinite}
+.app-shell .sync-badge:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.app-shell .theme-menu-styles{display:none}
+@keyframes sync-spin{to{transform:rotate(360deg)}}
+@media(max-width:1180px){.app-shell .sync-badge span{display:none}.app-shell .sync-badge{width:34px;padding:0;justify-content:center}}
+
+@media(max-width:760px){
+  .app-shell .topbar{display:flex;align-items:center;gap:8px;padding-inline:12px}
+  .app-shell .mobile-menu{margin:0}
+  .app-shell .crumb{flex:1 1 auto;min-width:0}
+  .app-shell .crumb-date{display:block}
+  .app-shell .crumb strong{font-size:15px}
+  .app-shell .crumb-page::after{display:none}
+  .app-shell .top-actions{flex:none;gap:6px}
+  .app-shell .nav-style-switch,.app-shell .date-pill{display:none}
+  .app-shell .theme-menu-styles{display:block}
+  .app-shell .sync-badge{width:32px;height:32px}
+  .app-shell .palette-trigger{width:32px;height:32px}
+  .app-shell .top-avatar{width:32px;height:32px}
+  .app-shell .top-avatar::before{display:none}
+}
+@media(max-width:360px){
+  .app-shell .top-actions{gap:4px}
+  .app-shell .sync-badge{display:none}
+}

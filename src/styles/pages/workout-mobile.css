@@ -107,3 +107,36 @@
   .wk-hero{padding:10px 14px}
   .wk-lightbox img{max-height:calc(100dvh - 80px)}
 }
+
+/* ---------- Layout refinement: wider screens use two columns, small screens never overflow ---------- */
+.wk{min-width:0}
+.wk-panel,.wk-card,.wk-hero{min-width:0}
+.wk-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+@media(min-width:1180px){.wk-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wk-title h4{overflow-wrap:anywhere}
+.wk-meta{flex-wrap:wrap}
+.wk-demo img,.wk-video{max-width:100%;height:auto}
+.wk-set input{min-width:0;width:100%}
+
+@media(max-width:560px){
+  .wk-tabs{display:flex;overflow-x:auto;gap:6px;margin-inline:-4px;padding:2px 4px 6px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .wk-tabs::-webkit-scrollbar{display:none}
+  .wk-tab{flex:0 0 66px;scroll-snap-align:center;padding:10px 4px 11px}
+  .wk-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wk-hero{grid-template-columns:auto minmax(0,1fr);row-gap:12px}
+  .wk-day-actions{grid-column:1/-1}
+  .wk-day-actions .wk-btn{width:100%;justify-content:center;min-height:44px}
+  .wk-card-head{gap:10px}
+  .wk-icons{flex-direction:column;gap:6px}
+  .wk-card-foot{flex-direction:column;align-items:stretch}
+  .wk-card-foot .wk-btn{width:100%;justify-content:center;min-height:44px}
+  .wk-set-head,.wk-set{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 72px;gap:8px}
+  .wk-set input{min-height:44px;font-size:16px}
+  .wk-week-head{flex-direction:column;align-items:stretch;gap:10px}
+  .wk-week-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .wk-date-picker{flex:1 1 150px}
+  .wk-dialog{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+}
+@media(max-width:360px){
+  .wk-set-head,.wk-set{grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 64px;gap:6px;padding-inline:8px}
+}
