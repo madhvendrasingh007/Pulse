@@ -44,6 +44,7 @@ export function WeeklyWorkoutPlanner({addRequest,plans,plansReady,setPlans,histo
   const isToday=date===today&&day===weekKeys[new Date(`${date}T12:00:00`).getDay()];
   const selectedDate=date;
   useEffect(()=>{const dateKey=weekKeys[new Date(`${date}T12:00:00`).getDay()];if(day!==dateKey)setDay(dateKey)},[date]);
+  useEffect(()=>{document.querySelector<HTMLElement>(".wk-tab.selected")?.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})},[day]);
   const selectWorkoutDay=(nextDay:string)=>{const currentIndex=new Date(`${date}T12:00:00`).getDay();const nextIndex=weekKeys.indexOf(nextDay as typeof weekKeys[number]);setDay(nextDay);setDate(shiftDate(date,nextIndex-currentIndex))};
   const openNew=()=>{if(readOnly)return;setEditing(null);setDraft(empty);setCustomMode(false);setDialog(true)};
   useEffect(()=>{if(addRequest>0&&!readOnly)openNew()},[addRequest,readOnly]);
@@ -94,8 +95,7 @@ export function WeeklyWorkoutPlanner({addRequest,plans,plansReady,setPlans,histo
     });
     for(const entry of dayLogs){const exercise=items.find(item=>item.id===entry.workoutId);if(exercise)onProgress(exercise,snapshotDate,entry.completed)}
   };
-  useEffect(()=>{if(readOnly||!plansReady)return;const source=localStorage.getItem("pulse-workout-template");if(source!==WORKOUT_TEMPLATE_SOURCE&&source!==WORKOUT_CUSTOM_SOURCE)return;const current=mondayKey(today);const active=localStorage.getItem("pulse-active-workout-week");if(!active){localStorage.setItem("pulse-active-workout-week",current);return}if(active>=current)return;const archiveEntries:WorkoutWeekArchiveEntry[]=[];for(let start=active;start<current;start=shiftDate(start,7)){const end=shiftDate(start,6);archiveEntries.push({id:`week-${start}`,startDate:start,endDate:end,savedAt:new Date().toISOString(),plan:JSON.parse(JSON.stringify(plans)) as Record<string,WeeklyExercise[]>,completions:completions.filter(entry=>entry.date>=start&&entry.date<=end)})}setWeekHistory(existing=>[...archiveEntries.filter(entry=>!existing.some(saved=>saved.startDate===entry.startDate)),...existing].sort((a,b)=>b.startDate.localeCompare(a.startDate)));setPlans(existing=>Object.fromEntries(Object.entries(existing).map(([key,items])=>[key,items.map(item=>({...item,actualSets:item.actualSets.map(set=>({reps:"",weight:"",done:false}))}))])));localStorage.setItem("pulse-active-workout-week",current);window.dispatchEvent(new Event("pulse-local-write"))},[plansReady,today,readOnly]);
-  const savePlan=()=>{if(readOnly)return;const label=window.prompt("Name this workout snapshot (optional):","");if(label===null)return;saveSnapshot(label,selectedDate)};
+  useEffect(()=>{if(readOnly||!plansReady)return;const current=mondayKey(today);const active=localStorage.getItem("pulse-active-workout-week");if(!active){localStorage.setItem("pulse-active-workout-week",current);return}if(active>=current)return;const archiveEntries:WorkoutWeekArchiveEntry[]=[];for(let start=active;start<current;start=shiftDate(start,7)){const end=shiftDate(start,6);archiveEntries.push({id:`week-${start}`,startDate:start,endDate:end,savedAt:new Date().toISOString(),plan:JSON.parse(JSON.stringify(plans)) as Record<string,WeeklyExercise[]>,completions:completions.filter(entry=>entry.date>=start&&entry.date<=end)})}setWeekHistory(existing=>[...archiveEntries.filter(entry=>!existing.some(saved=>saved.startDate===entry.startDate)),...existing].sort((a,b)=>b.startDate.localeCompare(a.startDate)));setPlans(existing=>Object.fromEntries(Object.entries(existing).map(([key,items])=>[key,items.map(item=>({...item,actualSets:item.actualSets.map(set=>({reps:"",weight:"",done:false}))}))])));localStorage.setItem("pulse-active-workout-week",current);window.dispatchEvent(new Event("pulse-local-write"))},[plansReady,today,readOnly]);
   const resetPlan=()=>{if(!hasPlan){setPlans({});return;}if(!window.confirm("Save this workout plan to History, then reset the weekly plan?"))return;saveSnapshot("Weekly plan archived before reset · "+new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}));setPlans({});};
   const thisWeekStart=mondayKey(today);const thisWeekEnd=shiftDate(thisWeekStart,6);const chosenArchive=weekHistory.find(entry=>entry.id===selectedWeek);const reportStart=chosenArchive?.startDate??thisWeekStart;const reportEnd=chosenArchive?.endDate??thisWeekEnd;const reportPlan=chosenArchive?.plan??plans;const reportLogs=chosenArchive?.completions??completions.filter(entry=>entry.date>=reportStart&&entry.date<=reportEnd);
   const downloadWeekPdf=()=>{document.title=`Pulse-workout-${reportStart}`;window.print();window.setTimeout(()=>{document.title="PULSE"},1000)};
@@ -104,19 +104,18 @@ export function WeeklyWorkoutPlanner({addRequest,plans,plansReady,setPlans,histo
     {/* ===== Week picker + plan tools ===== */}
     <section className="wk-panel wk-week">
       <div className="wk-week-head">
-        <div><h3>Weekly plan</h3><p>Your saved exercise plan is empty. Add exercises only if you want to.</p></div>
-        <div className="wk-week-tools"><label className="wk-date-picker">Workout date<input type="date" value={date} onChange={event=>setDate(event.target.value)}/></label><span className="wk-tag">No saved exercises</span></div>
+        <div><h3>Weekly plan</h3><p>{hasPlan?"Your exercises are saved to your private store and sync across devices.":"Your plan is empty. Add an exercise to get started."}</p></div>
+        <div className="wk-week-tools"><label className="wk-date-picker">Workout date<input type="date" value={date} onChange={event=>setDate(event.target.value)}/></label><span className="wk-tag">{Object.values(plans).reduce((sum,list)=>sum+list.length,0)} saved {Object.values(plans).reduce((sum,list)=>sum+list.length,0)===1?"exercise":"exercises"}</span></div>
       </div>
       <div className="wk-tabs" role="tablist">{workoutDays.map(key=>{const i=weekKeys.indexOf(key);const list=plans[key]??[];const first=list[0]?.focus;return <button key={key} role="tab" aria-selected={day===key} aria-label={dayNames[i]} className={`wk-tab ${day===key?"selected":""} ${key===todayKey?"is-today":""}`} onClick={()=>selectWorkoutDay(key)}><span className="wk-tab-name">{dayNames[i].slice(0,3)}</span><b>{list.length||"0"}</b><span className="wk-tab-sub">{list.length?"exercises":"empty"}</span>{first?<i style={wkChip(first)}/>:<i className="empty"/>}</button>})}</div>
 
       <details className="wk-tools">
-        <summary><Wrench size={15}/><span>Plan tools</span><small>{history.length} saved {history.length===1?"snapshot":"snapshots"}</small><ChevronDown className="wk-chevron" size={16}/></summary>
+        <summary><Wrench size={15}/><span>Plan tools</span><small>{weekHistory.length} archived {weekHistory.length===1?"week":"weeks"}</small><ChevronDown className="wk-chevron" size={16}/></summary>
         <div className="wk-tools-body">
           <div className="wk-tools-row">
-            <div className="wk-tools-copy"><b>Plan versions</b><small>Save a version before making a new weekly plan.</small></div>
+            <div className="wk-tools-copy"><b>Plan tools</b><small>Reset archives this week first. Use Save to snapshot above to keep today in History.</small></div>
             <div className="wk-tools-actions">
-              <button type="button" className="wk-btn" onClick={savePlan} disabled={!hasPlan}><Archive size={14}/> Save to history</button>
-              <button type="button" className="wk-btn is-danger" onClick={resetPlan}><RotateCcw size={14}/> Reset plan</button>
+                            <button type="button" className="wk-btn is-danger" onClick={resetPlan}><RotateCcw size={14}/> Reset plan</button>
             </div>
           </div>
           <div className="wk-tools-row wk-history">
@@ -129,7 +128,7 @@ export function WeeklyWorkoutPlanner({addRequest,plans,plansReady,setPlans,histo
     </section>
 
     {/* ===== Print report (unchanged) ===== */}
-    <section className="wk-print-report" aria-hidden="true"><h1>PULSE · Workout week</h1><p>{reportStart} to {reportEnd}{chosenArchive?" · Archived":" · Current week"}</p><p>No saved exercises in this plan.</p>{["mon","tue","wed","thu","fri","sat","sun"].map(key=>{const dayEntries=reportPlan[key]??[];if(!dayEntries.length)return null;const weekday=weekKeys.indexOf(key as typeof weekKeys[number]);return <section key={key}><h2>{dayNames[weekday]}</h2>{dayEntries.map(item=>{const logs=reportLogs.filter(entry=>entry.workoutId===item.id&&entry.date>=reportStart&&entry.date<=reportEnd);return <article key={item.id}><b>{item.name}</b><span>{item.focus??"General"} · {item.sets>0?`${item.sets} sets × `:""}{item.reps}{item.rest?` · Rest ${item.rest}`:""}</span>{item.notes&&<small>{item.notes}</small>}{logs.length?logs.map(log=><div key={log.id}>{log.date} · {log.completed?"Completed":"In progress"} · {(log.actualSets??[]).map((set,i)=>`Set ${i+1}: ${set.reps||"—"} reps × ${set.weight||"—"} kg${set.done?" ✓":""}`).join("; ")}</div>):<small>Not logged this week</small>}</article>})}</section>})}</section>
+    <section className="wk-print-report" aria-hidden="true"><h1>PULSE · Workout week</h1><p>{reportStart} to {reportEnd}{chosenArchive?" · Archived":" · Current week"}</p>{hasPlan?null:<p>No saved exercises in this plan.</p>}{["mon","tue","wed","thu","fri","sat","sun"].map(key=>{const dayEntries=reportPlan[key]??[];if(!dayEntries.length)return null;const weekday=weekKeys.indexOf(key as typeof weekKeys[number]);return <section key={key}><h2>{dayNames[weekday]}</h2>{dayEntries.map(item=>{const logs=reportLogs.filter(entry=>entry.workoutId===item.id&&entry.date>=reportStart&&entry.date<=reportEnd);return <article key={item.id}><b>{item.name}</b><span>{item.focus??"General"} · {item.sets>0?`${item.sets} sets × `:""}{item.reps}{item.rest?` · Rest ${item.rest}`:""}</span>{item.notes&&<small>{item.notes}</small>}{logs.length?logs.map(log=><div key={log.id}>{log.date} · {log.completed?"Completed":"In progress"} · {(log.actualSets??[]).map((set,i)=>`Set ${i+1}: ${set.reps||"—"} reps × ${set.weight||"—"} kg${set.done?" ✓":""}`).join("; ")}</div>):<small>Not logged this week</small>}</article>})}</section>})}</section>
 
     {/* ===== Selected day ===== */}
     <section className="wk-panel wk-day">

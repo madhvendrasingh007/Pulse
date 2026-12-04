@@ -18,7 +18,7 @@ export function createLocalId(): string {
 }
 
 export type Page = "Dashboard" | "Habits" | "Workouts" | "Nutrition" | "Face Care" | "Calorie Burn" | "Weight" | "Planner" | "History" | "Insights" | "AI Coach" | "Settings";
-export type Food = { id: string; date: string; name: string; amount: string; calories: number; protein: number; carbs: number; fats: number };
+export type Food = { id: string; date: string; name: string; amount: string; calories: number; protein: number; carbs: number; fats: number; createdAt?: number };
 export type Habit = { id: string; title: string; detail: string; iconKey: string; color: string; days?: number[]; completions?: Record<string,boolean>; done?: boolean; archived?:boolean };
 export type FoodDraft={name:string;amount:string;calories:string;protein:string;carbs:string;fats:string};
 export type WeightLog = { id: string; date: string; weight: number };

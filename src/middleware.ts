@@ -29,4 +29,4 @@ export default function middleware(request: NextRequest, event: NextFetchEvent) 
   return (protect as unknown as (request: NextRequest, event: NextFetchEvent) => Response | Promise<Response>)(request, event);
 }
 
-export const config = { matcher: ["/((?!api/auth|_next/static|_next/image|icon.svg|manifest.webmanifest|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!api/auth|_next/static|_next/image|manifest.webmanifest|.*\\.(?:png|svg|ico|jpg|jpeg|webp)$).*)"] };

@@ -20,14 +20,13 @@ import type { Page, Food, Habit, FoodDraft, WeightLog, WeeklyExercise, WorkoutHi
 
 
 
+import { startPulseSync } from "@/lib/pulse/sync";
+import { buildDay, finalisePastDays, hasActivity, saveDaySnapshot, type SnapshotSource } from "@/lib/pulse/snapshots";
 import { PageRouter } from "@/components/page-router";
 import { AppSidebar, AppTopbar, AppMobileNav } from "@/components/app-navigation";
 import { DashboardPage } from "@/components/dashboard-page";
 import { isPulseStyle, isPulseTheme, themeForMode, themeMode, type PulseStyle, type ThemeMode, type PulseTheme } from "@/lib/pulse/themes";
 
-const EMPTY_WORKOUTS_VERSION="pulse-empty-workouts-v5";
-const CUSTOM_WORKOUTS_VERSION="pulse-user-workouts-v1";
-const emptyWorkoutPlan=():Record<string,WeeklyExercise[]>=>({mon:[],tue:[],wed:[],thu:[],fri:[],sat:[],sun:[]});
 
 export default function PulseHome() {
   const [page, setPage] = useState<Page>("Dashboard");
@@ -73,7 +72,6 @@ export default function PulseHome() {
   const [workoutAddRequest,setWorkoutAddRequest]=useState(0);
   const [notice, setNotice] = useState("");
   const [cloudReady,setCloudReady]=useState(false);const [cloudError,setCloudError]=useState("");const [cloudRetry,setCloudRetry]=useState(0);
-  const cloudRevision=useRef<string|null>(null);const cloudConflict=useRef(false);
   const [guestMode,setGuestMode]=useState(false);const guestModeRef=useRef(false);
   useEffect(()=>{const guest=document.cookie.split(";").some(value=>value.trim()==="pulse-guest-mode=1");guestModeRef.current=guest;if(guest){setGuestMode(true);setPage("Dashboard");setCloudReady(true)}},[]);
   const [food, setFood] = useState<FoodDraft>({ name: "", amount: "1 serving", calories: "", protein: "", carbs: "", fats: "" });
@@ -101,52 +99,32 @@ export default function PulseHome() {
   const upcomingEvents=[...events].filter(x=>!x.completed&&eventDay(x.date)>=today).sort((a,b)=>(eventDay(a.date)+a.time).localeCompare(eventDay(b.date)+b.time)).slice(0,5);
   const recentPastEvents=[...events].filter(x=>!x.completed&&eventDay(x.date)<today).sort((a,b)=>(eventDay(b.date)+b.time).localeCompare(eventDay(a.date)+a.time)).slice(0,5);
   const localDataReady=foodsLoaded&&habitsLoaded&&weightsLoaded&&profileLoaded&&nutritionGoalsLoaded&&activityFactorLoaded&&exerciseBurnsLoaded&&calorieTargetsLoaded&&eventsLoaded&&weeklyWorkoutsLoaded&&workoutHistoryLoaded&&workoutCompletionsLoaded&&workoutWeekHistoryLoaded&&pageHistoryLoaded&&faceRoutineLoaded;
-  const dailySnapshotData=useRef<Record<string,unknown>>({});
-  dailySnapshotData.current={profile,habits,weights,foods,nutritionGoals,activityFactor,exerciseBurns,calorieTargets,events,weeklyWorkouts,workoutHistory,workoutCompletions,workoutWeekHistory,faceRoutine,savedPageHistory:pageHistory.map(({id,savedAt,page,label})=>({id,savedAt,page,label}))};
+  const snapshotSource=useRef<SnapshotSource>(null as unknown as SnapshotSource);
+  snapshotSource.current={profile,activityFactor,habits,foods,exerciseBurns,events,weeklyWorkouts,workoutCompletions,weights,faceRoutine};
+  const snapshotApi=useMemo(()=>({
+    save:(savedPage:Page,date:string)=>{saveDaySnapshot(date,snapshotSource.current,{page:savedPage});setNotice(`Saved to snapshot · ${new Date(`${date}T12:00:00`).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}`)},
+    build:(date:string)=>buildDay(date,snapshotSource.current),
+  }),[]);
   useEffect(() => { const stored = localStorage.getItem("pulse-theme"); const dashboardStored = localStorage.getItem("pulse-dashboard-theme"); const systemLight = window.matchMedia("(prefers-color-scheme: light)").matches; const next = isPulseTheme(stored) ? stored : isPulseTheme(dashboardStored) ? dashboardStored : stored === "light" ? "ivory" : stored === "dark" ? "obsidian" : systemLight ? "ivory" : "obsidian"; const savedStyle = localStorage.getItem("pulse-style"); const nextStyle = isPulseStyle(savedStyle) ? savedStyle : "classic"; setTheme(next); setVisualStyle(nextStyle); document.documentElement.dataset.theme = next; document.documentElement.dataset.style = nextStyle; window.dispatchEvent(new Event("pulse-theme-change")); window.dispatchEvent(new Event("pulse-style-change")); setReady(true); }, []);
   useEffect(() => { const load=()=>{try { setFoods(JSON.parse(localStorage.getItem("pulse-food-logs") ?? "[]") as Food[]); } catch { setFoods([]); } finally { setFoodsLoaded(true); }};load();window.addEventListener("pulse-cloud-hydrated",load);return()=>window.removeEventListener("pulse-cloud-hydrated",load) }, []);
   useEffect(() => { if (foodsLoaded) {localStorage.setItem("pulse-food-logs", JSON.stringify(foods));window.dispatchEvent(new Event("pulse-local-write"))} }, [foods, foodsLoaded]);
-  useEffect(()=>{const keys=["pulse-habits","pulse-weight-logs","pulse-energy-profile","pulse-exercise-burns","pulse-calorie-targets","pulse-nutrition-goals","pulse-activity-factor","pulse-events","pulse-weekly-workouts","pulse-workout-history","pulse-workout-completions","pulse-workout-week-history","pulse-active-workout-week","pulse-workout-template","pulse-page-history","pulse-history-auto-pages","pulse-food-logs","pulse-quick-dish-edits","pulse-face-routine","pulse-theme"];
-    const snapshot=()=>Object.fromEntries(keys.flatMap(key=>{const value=localStorage.getItem(key);if(value===null)return[];try{return[[key,JSON.parse(value)]]}catch{return[]}}));
+  useEffect(()=>{
     if(guestModeRef.current){setCloudReady(true);return;}
-    const load=async()=>{setCloudError("");cloudConflict.current=false;try{const response=await fetch("/api/state",{cache:"no-store"});if(!response.ok)throw new Error("PULSE could not connect to your private data store.");const result=await response.json() as {data:Record<string,unknown>|null;updatedAt:string|null};cloudRevision.current=result.updatedAt;
-      if(result.data){for(const [key,value]of Object.entries(result.data))localStorage.setItem(key,JSON.stringify(value));window.dispatchEvent(new Event("pulse-cloud-hydrated"));}
-      else{const saved=await fetch("/api/state",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:snapshot(),revision:null}),cache:"no-store"});if(!saved.ok)throw new Error("PULSE could not move this browser’s starter data into your private store.");const savedResult=await saved.json() as {updatedAt:string};cloudRevision.current=savedResult.updatedAt;}
-      setCloudReady(true);
-    }catch(error){setCloudError(error instanceof Error?error.message:"PULSE could not reach your private data store.");}};
-    void load();
+    setCloudError('');
+    const sync=startPulseSync({onReady:()=>setCloudReady(true),onError:setCloudError,onNotice:setNotice});
+    return()=>sync.stop();
   },[cloudRetry]);
-  useEffect(()=>{if(guestModeRef.current||!cloudReady)return;let timer:ReturnType<typeof setTimeout>|undefined;let saving=false;let saveAgain=false;const snapshot=()=>{const keys=["pulse-habits","pulse-weight-logs","pulse-energy-profile","pulse-exercise-burns","pulse-calorie-targets","pulse-nutrition-goals","pulse-activity-factor","pulse-events","pulse-weekly-workouts","pulse-workout-history","pulse-workout-completions","pulse-workout-week-history","pulse-active-workout-week","pulse-workout-template","pulse-page-history","pulse-history-auto-pages","pulse-food-logs","pulse-quick-dish-edits","pulse-face-routine","pulse-theme"];return Object.fromEntries(keys.flatMap(key=>{const raw=localStorage.getItem(key);if(raw===null)return[];try{return[[key,JSON.parse(raw)]]}catch{return[]}}))};const push=async()=>{if(cloudConflict.current)return;if(saving){saveAgain=true;return;}saving=true;do{saveAgain=false;try{const response=await fetch("/api/state",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:snapshot(),revision:cloudRevision.current}),cache:"no-store"});if(response.status===409){cloudConflict.current=true;setNotice("A newer save exists on another device. Reload PULSE to sync before continuing.");break;}if(!response.ok){setNotice("Sync paused. Your data is still on this device; retry when your connection is back.");break;}const result=await response.json() as {updatedAt:string};cloudRevision.current=result.updatedAt;}catch{setNotice("Sync paused. Your data is still on this device; retry when your connection is back.");break;}}while(saveAgain&&!cloudConflict.current);saving=false;};const save=()=>{if(cloudConflict.current)return;if(timer)clearTimeout(timer);timer=setTimeout(()=>void push(),450);};window.addEventListener("pulse-local-write",save);return()=>{window.removeEventListener("pulse-local-write",save);if(timer)clearTimeout(timer)}},[cloudReady]);
   useEffect(()=>{
     if(!localDataReady||!cloudReady||guestMode)return;
-    const pageSnapshot=(page:Page,date:string,data:Record<string,unknown>)=>{
-      if(page==="Habits")return{date,habits:data.habits};
-      if(page==="Workouts"){const key=weekKeys[new Date(`${date}T12:00:00`).getDay()];return{date,plan:data.weeklyWorkouts,planned:(data.weeklyWorkouts as Record<string,WeeklyExercise[]>)[key]??[],workouts:(data.workoutCompletions as WorkoutCompletionEntry[]).filter(entry=>entry.date===date)}};
-      if(page==="Nutrition")return{date,foods:data.foods,goals:data.nutritionGoals};
-      if(page==="Calorie Burn")return{date,exerciseBurns:data.exerciseBurns,calorieTargets:data.calorieTargets,profile:data.profile,activityFactor:data.activityFactor};
-      if(page==="Face Care")return{date,faceRoutine:data.faceRoutine};
-      return{date,...data};
-    };
-    const saveSnapshots=(date:string)=>{
-      let pages:Page[]=[];try{pages=JSON.parse(localStorage.getItem("pulse-history-auto-pages")??"[]") as Page[]}catch{pages=[]}
-      const enabled=[...new Set(pages)].filter(page=>["Habits","Workouts","Nutrition","Calorie Burn","Face Care"].includes(page));
-      if(!enabled.length)return;
-      const savedAt=new Date().toISOString();
-      const entries=enabled.map(page=>({id:`auto-${page}-${date}`,savedAt,page,label:`Automatic · ${page} · ${date}`,snapshot:JSON.parse(JSON.stringify(pageSnapshot(page,date,dailySnapshotData.current)))} as PageHistoryEntry));
-      setPageHistory(existing=>[...entries,...existing.filter(saved=>!entries.some(entry=>entry.id===saved.id))]);
-    };
-    // Keep the current day's automatic snapshot current as data changes. The
-    // 11:59 timer below still stamps the final daily state, while this also
-    // protects the latest version if the browser closes before then.
-    saveSnapshots(localDay());
+    const finish=()=>finalisePastDays(snapshotSource.current);
+    finish();
     let timer:ReturnType<typeof setTimeout>;
-    const schedule=()=>{
-      const now=new Date();const deadline=new Date(now);deadline.setHours(23,59,0,0);if(deadline<=now)deadline.setDate(deadline.getDate()+1);
-      timer=setTimeout(()=>{saveSnapshots(localDay());schedule()},deadline.getTime()-now.getTime());
-    };
+    const schedule=()=>{const now=new Date();const deadline=new Date(now);deadline.setHours(23,59,0,0);if(deadline<=now)deadline.setDate(deadline.getDate()+1);timer=setTimeout(()=>{const day=localDay();if(hasActivity(day,snapshotSource.current))saveDaySnapshot(day,snapshotSource.current,{automatic:true});schedule()},deadline.getTime()-now.getTime())};
     schedule();
-    return()=>clearTimeout(timer);
-  },[localDataReady,cloudReady,guestMode,habits,weeklyWorkouts,workoutCompletions,foods,nutritionGoals,exerciseBurns,calorieTargets,profile,activityFactor,faceRoutine]);
+    const onVisible=()=>{if(document.visibilityState==='visible')finish()};
+    document.addEventListener('visibilitychange',onVisible);
+    return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',onVisible)};
+  },[localDataReady,cloudReady,guestMode]);
   useEffect(() => { if (ready) { document.documentElement.dataset.theme = theme; localStorage.setItem("pulse-theme", theme); window.dispatchEvent(new Event("pulse-theme-change")); window.dispatchEvent(new Event("pulse-local-write")); } }, [theme, ready]);
   useEffect(() => { if (ready) { document.documentElement.dataset.style = visualStyle; localStorage.setItem("pulse-style", visualStyle); window.dispatchEvent(new Event("pulse-style-change")); } }, [visualStyle, ready]);
   useEffect(()=>{const hydrateTheme=()=>{const stored=localStorage.getItem("pulse-theme");if(isPulseTheme(stored))setTheme(stored);else if(stored==="dark"||stored==="light")setTheme(themeForMode(stored))};window.addEventListener("pulse-cloud-hydrated",hydrateTheme);return()=>window.removeEventListener("pulse-cloud-hydrated",hydrateTheme)},[]);
@@ -157,25 +135,6 @@ export default function PulseHome() {
   const guestVisiblePages:Page[]=["Dashboard","Habits","Workouts","Nutrition","Calorie Burn"];
   const goToPage=(next:Page)=>{if(guestMode&&!guestVisiblePages.includes(next)){setNotice("Restricted to the admin.");return;}setPage(next)};
   const saveWorkoutLog=(exercise:WeeklyExercise,date:string,completed?:boolean)=>setWorkoutCompletions(all=>{const previous=all.find(item=>item.workoutId===exercise.id&&item.date===date);const entry:WorkoutCompletionEntry={id:previous?.id??createLocalId(),workoutId:exercise.id,date,name:exercise.name,focus:exercise.focus??"General",sets:exercise.sets,reps:exercise.reps,rest:exercise.rest,actualSets:exercise.actualSets.map(set=>({...set})),completed:completed??previous?.completed??false,recordedAt:new Date().toISOString()};return[entry,...all.filter(item=>item.workoutId!==exercise.id||item.date!==date)]});
-  const clearWorkoutHistory=()=>{
-    const retainedPageHistory=pageHistory.filter(entry=>entry.page!=="Workouts");
-    setWorkoutHistory([]);setWorkoutCompletions([]);setWorkoutWeekHistory([]);setPageHistory(retainedPageHistory);
-    localStorage.setItem("pulse-workout-history","[]");localStorage.setItem("pulse-workout-completions","[]");localStorage.setItem("pulse-workout-week-history","[]");localStorage.setItem("pulse-page-history",JSON.stringify(retainedPageHistory));localStorage.removeItem("pulse-active-workout-week");
-    window.dispatchEvent(new Event("pulse-local-write"));
-  };
-  useEffect(()=>{
-    if(!localDataReady||!cloudReady||guestMode)return;
-    const source=localStorage.getItem("pulse-workout-template");
-    if(source===CUSTOM_WORKOUTS_VERSION)return;
-    const hasExercises=Object.values(weeklyWorkouts).some(day=>Array.isArray(day)&&day.length>0);
-    if(source===EMPTY_WORKOUTS_VERSION&&!hasExercises)return;
-    const empty=emptyWorkoutPlan();
-    setWeeklyWorkouts(empty);
-    clearWorkoutHistory();
-    localStorage.setItem("pulse-weekly-workouts",JSON.stringify(empty));
-    localStorage.setItem("pulse-workout-template",EMPTY_WORKOUTS_VERSION);
-    window.dispatchEvent(new Event("pulse-local-write"));
-  },[localDataReady,cloudReady,guestMode,weeklyWorkouts]);
   const recordWorkoutCompletion=(exercise:WeeklyExercise,date=localDay())=>saveWorkoutLog({...exercise,actualSets:exercise.actualSets.map(set=>({...set,done:true}))},date,true);
   const openHabitEditor=(habit?:Habit)=>{setEditingHabitId(habit?.id??null);setHabitDraft(habit?{title:habit.title,detail:habit.detail,iconKey:habit.iconKey,color:habit.color,days:Array.isArray(habit.days)?habit.days:[0,1,2,3,4,5,6]}:{title:"",detail:"",iconKey:"check",color:"lime",days:[0,1,2,3,4,5,6]});setHabitOpen(true)};
   const saveHabit=()=>{if(!habitDraft.title.trim()||!habitDraft.days.length)return;const habit={...habitDraft,id:editingHabitId??createLocalId(),title:habitDraft.title.trim(),detail:habitDraft.detail.trim()||"Personal habit"};setHabits(all=>editingHabitId?all.map(h=>h.id===editingHabitId?{...h,...habit}:h):[...all,habit]);setHabitOpen(false);setNotice(editingHabitId?"Habit updated.":"Habit added.")};
@@ -186,7 +145,7 @@ export default function PulseHome() {
   const openExistingFood = (entry: Food) => { setEditingFoodId(entry.id); setSelectedDate(entry.date); setFood({name:entry.name,amount:entry.amount,calories:String(entry.calories),protein:String(entry.protein),carbs:String(entry.carbs),fats:String(entry.fats)}); setFoodOpen(true); };
   const saveFood = () => {
     if (!food.name.trim()) { setNotice("Add a food name to continue."); return; }
-    const entry: Food = {id:editingFoodId??createLocalId(),date:selectedDate,name:food.name.trim(),amount:food.amount.trim()||"1 serving",calories:Math.max(0,Number(food.calories)||0),protein:Math.max(0,Number(food.protein)||0),carbs:Math.max(0,Number(food.carbs)||0),fats:Math.max(0,Number(food.fats)||0)};
+    const entry: Food = {id:editingFoodId??createLocalId(),date:selectedDate,name:food.name.trim(),amount:food.amount.trim()||"1 serving",calories:Math.max(0,Number(food.calories)||0),protein:Math.max(0,Number(food.protein)||0),carbs:Math.max(0,Number(food.carbs)||0),fats:Math.max(0,Number(food.fats)||0),createdAt:Date.now()};
     setFoods((all) => editingFoodId ? all.map((f) => f.id === editingFoodId ? entry : f) : [...all, entry]);
     setFoodOpen(false); setSheet(false); setPage("Nutrition"); setNotice(editingFoodId ? "Food log updated." : `Food saved for ${selectedDate}.`);
   };
@@ -211,7 +170,7 @@ export default function PulseHome() {
     if (action.type === "navigate") { setPage(action.page as Page); return; }
     if (action.type === "add_habit") { setHabits(h => [...h, {id:createLocalId(),title:action.title,detail:action.detail||"Personal habit",iconKey:"check",color:"lime",days:[0,1,2,3,4,5,6],completions:{}}]); return; }
     if (action.type === "add_event") { setEvents(all => [...all, {id:createLocalId(),title:action.title,date:action.date,time:action.time,category:action.category,completed:false}]); setPage("Planner"); return; }
-    if (action.type === "add_food") { setFoods(all => [...all, {id:createLocalId(),date:action.date,name:action.name,amount:action.amount,calories:action.calories,protein:action.protein,carbs:action.carbs,fats:action.fats}]); setSelectedDate(action.date); setPage("Nutrition"); return; }
+    if (action.type === "add_food") { setFoods(all => [...all, {id:createLocalId(),date:action.date,name:action.name,amount:action.amount,calories:action.calories,protein:action.protein,carbs:action.carbs,fats:action.fats,createdAt:Date.now()}]); setSelectedDate(action.date); setPage("Nutrition"); return; }
     if (action.type === "log_weight") { saveWeight(action.date,action.weight); setPage("Weight"); return; }
     if (action.type === "exercise_burn") { setExerciseBurns(all => ({...all,[action.date]:action.calories})); setSelectedDate(action.date); setPage("Calorie Burn"); }
   };
@@ -226,7 +185,7 @@ export default function PulseHome() {
       <AppTopbar page={page} theme={theme} setTheme={setTheme} style={visualStyle} setStyle={setVisualStyle} mobileMenuOpen={mobileMenuOpen} setMobileMenuOpen={setMobileMenuOpen} guestMode={guestMode}/>
       {guestMode&&<div className="guest-view-note"><strong>Guest view</strong><span>Read-only access. Face Care, Weight, Planner, History, Insights, Settings, and AI Coach are restricted to the admin.</span></div>}
       <div className="content-wrap"><AnimatePresence mode="wait"><motion.div key={page} className="page-content" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-5}} transition={{duration:.18}}>
-      {page === "Dashboard" ? <DashboardPage data={dashboardData} actions={dashboardActions} /> : <PageRouter page={page} setPage={goToPage} setTheme={setThemeMode} theme={themeMode(theme)} foods={dayFoods} foodLibrary={foods} quickCopyFood={(entry:Food)=>{setFoods(all=>[...all,{...entry,id:createLocalId(),date:selectedDate}]);setNotice(`${entry.name} added for ${selectedDate}.`)}} nutrition={nutrition} selectedDate={selectedDate} setSelectedDate={setSelectedDate} editFood={openExistingFood} removeFood={(id:string)=>{if(window.confirm("Delete this food entry?"))setFoods(all=>all.filter(food=>food.id!==id))}} habits={habits} toggleHabit={toggleHabit} habitDate={habitDate} setHabitDate={setHabitDate} openHabit={openHabitEditor} removeHabit={removeHabit} setHabits={setHabits} weeklyWorkouts={weeklyWorkouts} weeklyWorkoutsReady={weeklyWorkoutsLoaded&&workoutCompletionsLoaded&&workoutWeekHistoryLoaded&&(cloudReady||Boolean(cloudError))} workoutCompletions={workoutCompletions} workoutWeekHistory={workoutWeekHistory} setWorkoutWeekHistory={setWorkoutWeekHistory} saveWorkoutLog={saveWorkoutLog} setWeeklyWorkouts={setWeeklyWorkouts} workoutHistory={workoutHistory} setWorkoutHistory={setWorkoutHistory} recordWorkoutCompletion={recordWorkoutCompletion} pageHistory={pageHistory} setPageHistory={setPageHistory} setFoods={setFoods} setWeightLogs={setWeights} exerciseBurns={exerciseBurns} setExerciseBurns={setExerciseBurns} calorieTargets={calorieTargets} setCalorieTargets={setCalorieTargets} openQuick={()=>setSheet(true)} openFood={openNewFood} weightLogs={weights} currentWeight={profile.weightKg} profile={profile} onEditWeight={openWeightEntry} exerciseBurn={exerciseBurns[selectedDate]??0} setExerciseBurn={(n:number)=>setExerciseBurns(all=>({...all,[selectedDate]:n}))} energy={energy} averageCalories={averageCalories} calorieHistory={calorieHistory} calorieTarget={calorieTargets[selectedDate]} onWeightLog={()=>openWeightEntry()} events={events} setEvents={setEvents} plannerAddRequest={plannerAddRequest} onAddEvent={()=>setPlannerAddRequest(v=>v+1)} workoutAddRequest={workoutAddRequest} onAddWorkout={()=>setWorkoutAddRequest(v=>v+1)} onUseCoach={(date,burn,target)=>{setSelectedDate(date);setExerciseBurns(all=>({...all,[date]:burn}));setCalorieTargets(all=>({...all,[date]:target}));goToPage("Calorie Burn")}} coachContext={{date:selectedDate,profile,day:{...nutrition,...energy},averageCalories,habits:habits.map(h=>h.title),upcomingEvents:events.slice(0,6).map(e=>({title:e.title,date:e.date,time:e.time}))}} onCoachAction={applyCoachAction} historyData={{foods,habits,weights,weeklyWorkouts,workoutHistory,workoutCompletions,workoutWeekHistory,pageHistory,exerciseBurns,events}} nutritionGoals={nutritionGoals} setNutritionGoals={setNutritionGoals} activityFactor={activityFactor} setActivityFactor={setActivityFactor} faceRoutine={faceRoutine} setFaceRoutine={setFaceRoutine} faceMonthSelection={faceMonthSelection} setFaceMonthSelection={setFaceMonthSelection} readOnly={guestMode}/>}
+      {page === "Dashboard" ? <DashboardPage data={dashboardData} actions={dashboardActions} /> : <PageRouter snapshots={snapshotApi} page={page} setPage={goToPage} setTheme={setThemeMode} theme={themeMode(theme)} foods={dayFoods} foodLibrary={foods} quickCopyFood={(entry:Food)=>{setFoods(all=>[...all,{...entry,id:createLocalId(),date:selectedDate,createdAt:Date.now()}]);setNotice(`${entry.name} added for ${selectedDate}.`)}} nutrition={nutrition} selectedDate={selectedDate} setSelectedDate={setSelectedDate} editFood={openExistingFood} removeFood={(id:string)=>{if(window.confirm("Delete this food entry?"))setFoods(all=>all.filter(food=>food.id!==id))}} habits={habits} toggleHabit={toggleHabit} habitDate={habitDate} setHabitDate={setHabitDate} openHabit={openHabitEditor} removeHabit={removeHabit} setHabits={setHabits} weeklyWorkouts={weeklyWorkouts} weeklyWorkoutsReady={weeklyWorkoutsLoaded&&workoutCompletionsLoaded&&workoutWeekHistoryLoaded&&(cloudReady||Boolean(cloudError))} workoutCompletions={workoutCompletions} workoutWeekHistory={workoutWeekHistory} setWorkoutWeekHistory={setWorkoutWeekHistory} saveWorkoutLog={saveWorkoutLog} setWeeklyWorkouts={setWeeklyWorkouts} workoutHistory={workoutHistory} setWorkoutHistory={setWorkoutHistory} recordWorkoutCompletion={recordWorkoutCompletion} pageHistory={pageHistory} setPageHistory={setPageHistory} setFoods={setFoods} setWeightLogs={setWeights} exerciseBurns={exerciseBurns} setExerciseBurns={setExerciseBurns} calorieTargets={calorieTargets} setCalorieTargets={setCalorieTargets} openQuick={()=>setSheet(true)} openFood={openNewFood} weightLogs={weights} currentWeight={profile.weightKg} profile={profile} onEditWeight={openWeightEntry} exerciseBurn={exerciseBurns[selectedDate]??0} setExerciseBurn={(n:number)=>setExerciseBurns(all=>({...all,[selectedDate]:n}))} energy={energy} averageCalories={averageCalories} calorieHistory={calorieHistory} calorieTarget={calorieTargets[selectedDate]} onWeightLog={()=>openWeightEntry()} events={events} setEvents={setEvents} plannerAddRequest={plannerAddRequest} onAddEvent={()=>setPlannerAddRequest(v=>v+1)} workoutAddRequest={workoutAddRequest} onAddWorkout={()=>setWorkoutAddRequest(v=>v+1)} onUseCoach={(date,burn,target)=>{setSelectedDate(date);setExerciseBurns(all=>({...all,[date]:burn}));setCalorieTargets(all=>({...all,[date]:target}));goToPage("Calorie Burn")}} coachContext={{date:selectedDate,profile,day:{...nutrition,...energy},averageCalories,habits:habits.map(h=>h.title),upcomingEvents:events.slice(0,6).map(e=>({title:e.title,date:e.date,time:e.time}))}} onCoachAction={applyCoachAction} historyData={{foods,habits,weights,weeklyWorkouts,workoutHistory,workoutCompletions,workoutWeekHistory,pageHistory,exerciseBurns,events}} nutritionGoals={nutritionGoals} setNutritionGoals={setNutritionGoals} activityFactor={activityFactor} setActivityFactor={setActivityFactor} faceRoutine={faceRoutine} setFaceRoutine={setFaceRoutine} faceMonthSelection={faceMonthSelection} setFaceMonthSelection={setFaceMonthSelection} readOnly={guestMode}/>}
       </motion.div></AnimatePresence><footer className="footer-note">Your data belongs to you <span>·</span> PULSE is a personal space</footer></div>
       <AppMobileNav page={page} setPage={goToPage} guestMode={guestMode}/>
     </section>

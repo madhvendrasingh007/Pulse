@@ -4,7 +4,8 @@ import "./pulse-nav.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, Dispatch, MouseEvent as ReactMouseEvent, SetStateAction } from "react";
 import { flushSync } from "react-dom";
-import { Activity, Apple, ArrowRight, BarChart3, CalendarDays, Check, ChevronsLeft, Circle, Dumbbell, Flame, Flower2, History as HistoryIcon, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { Activity, Apple, ArrowRight, BarChart3, CalendarDays, Check, ChevronsLeft, Circle, Cloud, CloudOff, Dumbbell, Flame, Flower2, History as HistoryIcon, LayoutDashboard, LoaderCircle, LogOut, Menu, X } from "lucide-react";
+import type { SyncStatusDetail } from "@/lib/pulse/sync";
 import { nav } from "@/lib/pulse/shared";
 import type { Page } from "@/lib/pulse/shared";
 import { DEFAULT_THEME, isPulseTheme, PULSE_STYLES, PULSE_THEMES, themeForMode, themeMode, type PulseStyle, type PulseTheme, type ThemeMode } from "@/lib/pulse/themes";
@@ -119,6 +120,21 @@ export function AppSidebar({ page, setPage, mobileMenuOpen, setMobileMenuOpen, g
     </aside>
     {mobileMenuOpen && <button type="button" className="drawer-scrim" aria-label="Close navigation" onClick={() => setMobileMenuOpen(false)}/>}
   </>;
+}
+
+/** Small cloud indicator. Tap it to sync right now. */
+function SyncBadge() {
+  const [status, setStatus] = useState<SyncStatusDetail>({ state: "saved", at: 0 });
+  useEffect(() => {
+    const onStatus = (event: Event) => setStatus((event as CustomEvent<SyncStatusDetail>).detail);
+    window.addEventListener("pulse-sync-status", onStatus);
+    return () => window.removeEventListener("pulse-sync-status", onStatus);
+  }, []);
+  const labels = { syncing: "Syncing", saved: "Synced", offline: "Offline", error: "Sync paused" } as const;
+  const Icon = status.state === "syncing" ? LoaderCircle : status.state === "saved" ? Cloud : CloudOff;
+  return <button type="button" className={`sync-badge is-${status.state}`} aria-label={`${labels[status.state]}. Tap to sync now.`} title={status.message ?? `${labels[status.state]} · tap to sync now`} onClick={() => window.dispatchEvent(new Event("pulse-sync-request"))}>
+    <Icon size={15} className={status.state === "syncing" ? "spin" : undefined}/><span>{labels[status.state]}</span>
+  </button>;
 }
 
 /* =====================================================================
@@ -252,9 +268,10 @@ export function AppTopbar({ page, theme, setTheme, style, setStyle, setMobileMen
 
   return <header ref={barRef} className="topbar">
     <button type="button" aria-label="Open menu" className="mobile-menu" onClick={() => setMobileMenuOpen(true)}><Menu size={19}/></button>
-    <div className="crumb"><span className="crumb-root">My PULSE</span><span className="slash">/</span><strong key={page} className="crumb-page">{page}</strong></div>
+    <div className="crumb"><span className="crumb-root">My PULSE</span><span className="slash">/</span><span className="crumb-stack"><strong key={page} className="crumb-page">{page}</strong><small className="crumb-date">{new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</small></span></div>
     <div className="top-actions">
       {guestMode&&<button type="button" className="guest-exit" onClick={()=>{document.cookie="pulse-guest-mode=; Path=/; Max-Age=0; SameSite=Lax";window.location.assign("/login")}}><LogOut size={14}/><span>Exit guest</span></button>}
+      {!guestMode&&<SyncBadge/>}
       <span className="date-pill" aria-label={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} title={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}>
         <CalendarDays size={15}/><span className="date-day">{new Date().getDate()}</span><span className="date-month">{new Date().toLocaleDateString("en-IN", { month: "short" })}</span>
       </span>
@@ -273,6 +290,9 @@ export function AppTopbar({ page, theme, setTheme, style, setStyle, setMobileMen
         {paletteOpen && <div className="theme-menu" id="pulse-theme-menu" role="dialog" aria-label="Choose site color theme">
           <section className="theme-menu-group" aria-label="Dark themes"><h3>Dark</h3>{paletteGroup("Dark")}</section>
           <section className="theme-menu-group" aria-label="Light themes"><h3>Light</h3>{paletteGroup("Light")}</section>
+          <section className="theme-menu-group theme-menu-styles" aria-label="Design style"><h3>Style</h3>
+            {PULSE_STYLES.map(({ id, name }) => { const Icon = styleIcons[id]; return <button key={id} type="button" className="theme-choice" aria-pressed={activeStyle === id} onClick={() => applyStyle(id)}><Icon size={15}/><span>{name}</span>{activeStyle === id && <Check size={14} aria-hidden="true"/>}</button>; })}
+          </section>
         </div>}
       </div>
       <div className="top-avatar"><span>{guestMode?"G":"M"}</span></div>
@@ -311,7 +331,7 @@ export function AppMobileNav({ page, setPage, guestMode = false }: { page: Page;
       <Icon size={20} strokeWidth={page === tab.name ? 2.5 : 1.8}/><span>{tab.label}</span>
     </button>;
   };
-  return <nav ref={navRef} className="mobile-nav" aria-label="Quick navigation" data-has-active={active >= 0} style={{ "--mi": active >= 0 ? active : 0 } as CSSProperties}>
+  return <nav ref={navRef} className="mobile-nav" aria-label="Quick navigation" data-has-active={active >= 0} style={{ "--mi": active >= 0 ? active : 0, "--mc": tabs.length } as CSSProperties}>
     <span className="mn-glider" aria-hidden="true"><i/></span>
     {tabs.map(tabButton)}
   </nav>;

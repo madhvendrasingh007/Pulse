@@ -3,8 +3,8 @@
   "short_name": "PULSE",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#101114",
-  "theme_color": "#101114",
+  "background_color": "#0a1411",
+  "theme_color": "#0a1411",
   "description": "A calmer way to keep your day in rhythm.",
   "icons": [
     {

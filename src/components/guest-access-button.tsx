@@ -12,7 +12,7 @@ export function GuestAccessButton() {
     router.refresh();
   };
 
-  return <button type="button" onClick={enterGuestView} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:9,width:"100%",minHeight:44,marginTop:14,padding:"10px 14px",border:"1px solid #d8dce4",borderRadius:12,background:"#fff",color:"#252932",fontFamily:"inherit",fontSize:14,fontWeight:600,lineHeight:1.2,cursor:"pointer"}}>
-    <Eye size={16}/><span>View as guest</span><small style={{marginLeft:"auto",color:"#687080",fontSize:11}}>Read-only · Admin pages hidden</small>
+  return <button type="button" className="lg-guest" onClick={enterGuestView}>
+    <Eye size={16}/><span>View as guest</span><small>Read-only</small>
   </button>;
 }
