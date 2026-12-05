@@ -108,15 +108,17 @@
   .wk-lightbox img{max-height:calc(100dvh - 80px)}
 }
 
-/* ---------- Layout refinement: wider screens use two columns, small screens never overflow ---------- */
-.wk{min-width:0}
-.wk-panel,.wk-card,.wk-hero{min-width:0}
+/* ---------- Responsive workout layout ---------- */
+.wk,.wk-panel,.wk-card,.wk-hero,.wk-title,.wk-sets{min-width:0}
 .wk-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
-@media(min-width:1180px){.wk-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .wk-title h4{overflow-wrap:anywhere}
 .wk-meta{flex-wrap:wrap}
 .wk-demo img,.wk-video{max-width:100%;height:auto}
 .wk-set input{min-width:0;width:100%}
+.wk-demo-content{min-width:0;animation:wk-open .24s var(--wk-ease) both}
+.wk-demo-disclosure{color:var(--wk-accent);border-color:color-mix(in srgb,var(--wk-accent) 30%,var(--wk-border));background:color-mix(in srgb,var(--wk-accent) 8%,var(--wk-surface))}
+.wk-demo-disclosure svg{transition:transform .22s var(--wk-ease)}
+.wk-demo-disclosure.is-open svg{transform:rotate(180deg)}
 
 @media(max-width:560px){
   .wk-tabs{display:flex;overflow-x:auto;gap:6px;margin-inline:-4px;padding:2px 4px 6px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -128,9 +130,11 @@
   .wk-day-actions .wk-btn{width:100%;justify-content:center;min-height:44px}
   .wk-card-head{gap:10px}
   .wk-icons{flex-direction:column;gap:6px}
-  .wk-card-foot{flex-direction:column;align-items:stretch}
-  .wk-card-foot .wk-btn{width:100%;justify-content:center;min-height:44px}
-  .wk-set-head,.wk-set{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 72px;gap:8px}
+  .wk-card-foot{flex-direction:row;align-items:stretch;gap:7px}
+  .wk-card-foot .wk-btn{width:auto;justify-content:center;min-height:40px;padding-inline:9px;font-size:12px}
+  .wk-card-foot .wk-btn:first-child{flex:0 0 auto}
+  .wk-card-foot .workout-completion{flex:1 1 auto;min-width:0;white-space:normal;line-height:1.2}
+  .wk-set-head,.wk-set{grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 58px;gap:6px}
   .wk-set input{min-height:44px;font-size:16px}
   .wk-week-head{flex-direction:column;align-items:stretch;gap:10px}
   .wk-week-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -138,20 +142,22 @@
   .wk-dialog{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
 }
 @media(max-width:360px){
-  .wk-set-head,.wk-set{grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 64px;gap:6px;padding-inline:8px}
+  .wk-set-head,.wk-set{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 52px;gap:5px;padding-inline:7px}
 }
 
-/* Keep set inputs readable on laptop cards; compact the action row on phones. */
-.wk-list{grid-template-columns:minmax(0,1fr)}
-@media(min-width:1600px){.wk-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Typical laptops keep each session full-width; only very wide screens split. */
+@media(min-width:1720px){.wk-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1025px){
-  .wk-set-head,.wk-set{grid-template-columns:minmax(54px,68px) minmax(100px,1fr) minmax(100px,1fr) 72px;gap:8px}
-  .wk-set{padding-inline:9px}
-  .wk-set input{padding-inline:9px}
+  .wk-set-head,.wk-set{grid-template-columns:64px minmax(130px,1fr) minmax(130px,1fr) 72px;gap:9px}
+  .wk-set{padding-inline:10px}
+  .wk-set input{padding-inline:10px}
 }
-@media(max-width:560px){
-  .wk-card-foot{flex-direction:row;align-items:center;gap:7px}
-  .wk-card-foot .wk-btn{width:auto;min-height:38px;padding-inline:10px;font-size:12px}
-  .wk-card-foot .wk-btn:first-child{flex:0 0 auto}
-  .wk-card-foot .workout-completion{flex:1 1 auto;min-width:0;white-space:normal;line-height:1.2}
+@media(min-width:1025px){
+  .wk-card.has-media{grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr)}
+  .wk-card.has-media>.wk-sets{min-width:0}
+  .wk-card.has-media .wk-set-head,.wk-card.has-media .wk-set{grid-template-columns:58px minmax(105px,1fr) minmax(105px,1fr) 66px;gap:7px}
+}
+@media(max-width:420px){
+  .wk-card-foot .wk-btn{font-size:11.5px;padding-inline:7px}
+  .wk-set input{padding-inline:5px}
 }

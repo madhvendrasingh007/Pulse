@@ -148,7 +148,7 @@ export function WeeklyWorkoutPlanner({addRequest,plans,plansReady,setPlans,histo
       {items.length>0&&<div className="wk-stats"><div><small>Exercises</small><b>{items.length}</b></div><div><small>Sets done</small><b>{setsDone}<span>/{allRows.length}</span></b></div><div><small>Volume</small><b>{Math.round(volume).toLocaleString()}<span> kg</span></b></div><div><small>Completed · {selectedDate}</small><b>{exercisesDone}<span>/{items.length}</span></b></div></div>}
 
       {items.length===0?<Empty message={`No saved exercises for ${dayNames[dayIndex]}. Add one if you want to build a new plan.`} icon={Dumbbell}/>:<div className="wk-list" key={day}>{items.map((item,index)=>{
-        const rows=wkRows(item);const done=rows.filter(s=>s.done).length;const focus=item.focus??"General";const isDone=item.completedDates?.includes(selectedDate)||completions.some(entry=>entry.workoutId===item.id&&entry.date===selectedDate&&entry.completed);const hasImg=wkIsImg(item.mediaUrl);const demoHidden=hiddenDemo[item.id];
+        const rows=wkRows(item);const done=rows.filter(s=>s.done).length;const focus=item.focus??"General";const isDone=item.completedDates?.includes(selectedDate)||completions.some(entry=>entry.workoutId===item.id&&entry.date===selectedDate&&entry.completed);const hasImg=wkIsImg(item.mediaUrl);const demoHidden=hiddenDemo[item.id]??true;
         const cardStyle={"--i":index} as CSSProperties;
         return <article className={`wk-card ${isDone?"is-done":""} ${item.mediaUrl?"has-media":""}`} style={cardStyle} key={item.id}>
           <header className="wk-card-head">
@@ -159,10 +159,10 @@ export function WeeklyWorkoutPlanner({addRequest,plans,plansReady,setPlans,histo
           {rows.length>0&&<div className="wk-progress"><div className="wk-bar"><i style={{transform:`scaleX(${Math.min(1,done/Math.max(1,rows.length))})`}}/></div><small>{done}/{rows.length} sets done</small></div>}
           {item.mediaUrl?<div className="wk-demo-block">
             <div className="wk-demo-actions">
-              <button type="button" className="wk-demo-toggle" onClick={()=>setHiddenDemo(s=>({...s,[item.id]:!s[item.id]}))}>{demoHidden?"Show demo":"Hide demo"} <ChevronDown size={14} style={{transform:demoHidden?"none":"rotate(180deg)"}}/></button>
+              <button type="button" className={`wk-demo-toggle wk-demo-disclosure ${!demoHidden?"is-open":""}`} aria-expanded={!demoHidden} aria-controls={`wk-demo-${item.id}`} onClick={()=>setHiddenDemo(s=>({...s,[item.id]:!demoHidden}))}>{demoHidden?"Show GIF / demo":"Hide GIF / demo"} <ChevronDown size={14}/></button>
               {!readOnly&&<><button type="button" className="wk-demo-toggle" onClick={()=>openEdit(item)}>Replace URL</button><button type="button" className="wk-demo-toggle is-danger" onClick={()=>patch(item.id,current=>({...current,mediaUrl:""}))}>Remove demo <X size={14}/></button></>}
             </div>
-            {!demoHidden&&(hasImg?<button type="button" className="wk-demo" onClick={()=>setZoom({url:item.mediaUrl,name:item.name})} aria-label={`Enlarge ${item.name} demo`}><img src={item.mediaUrl} alt={`${item.name} demo`} loading="eager" decoding="async"/><span>Tap to enlarge</span></button>:wkIsVideo(item.mediaUrl)?<video className="wk-video" src={item.mediaUrl} controls playsInline preload="metadata" aria-label={`${item.name} exercise demo`}/>:<a href={item.mediaUrl} target="_blank" rel="noreferrer" className="wk-guide-link"><ArrowRight size={15}/> Open exercise guide</a>)}
+            {!demoHidden&&<div className="wk-demo-content" id={`wk-demo-${item.id}`}>{hasImg?<button type="button" className="wk-demo" onClick={()=>setZoom({url:item.mediaUrl,name:item.name})} aria-label={`Enlarge ${item.name} demo`}><img src={item.mediaUrl} alt={`${item.name} demo`} loading="eager" decoding="async"/><span>Tap to enlarge</span></button>:wkIsVideo(item.mediaUrl)?<video className="wk-video" src={item.mediaUrl} controls playsInline preload="metadata" aria-label={`${item.name} exercise demo`}/>:<a href={item.mediaUrl} target="_blank" rel="noreferrer" className="wk-guide-link"><ArrowRight size={15}/> Open exercise guide</a>}</div>}
           </div>:null}
           <div className="wk-sets">
             <div className="wk-set-head"><span>Set</span><span>Reps</span><span>Kg</span><span>Done</span></div>
