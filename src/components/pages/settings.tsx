@@ -3,6 +3,7 @@ import { useState } from "react";
 import type React from "react";
 import { AlertTriangle, Flame, Heart, Target } from "lucide-react";
 import { signOut } from "next-auth/react";
+import { isSyncKey } from "@/lib/pulse/sync";
 const PULSE_DATA_KEYS = [
   "pulse-habits", "pulse-weight-logs", "pulse-energy-profile", "pulse-exercise-burns",
   "pulse-calorie-targets", "pulse-nutrition-goals", "pulse-activity-factor", "pulse-events",
@@ -25,19 +26,11 @@ export function SettingsPage({nutritionGoals,setNutritionGoals,activityFactor,se
     try {
       const localOnly = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_PULSE_LOCAL_AUTH === "true";
       if (!localOnly) {
-        const currentResponse = await fetch("/api/state", { cache: "no-store" });
-        if (!currentResponse.ok) throw new Error("Could not read the private owner record. Nothing was erased.");
-        const current = await currentResponse.json() as { updatedAt: string | null };
-        const resetResponse = await fetch("/api/state", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ data: {}, revision: current.updatedAt }),
-          cache: "no-store",
-        });
+        const resetResponse = await fetch("/api/state", { method: "DELETE", cache: "no-store" });
         if (!resetResponse.ok) throw new Error("Could not reset the private owner record. Nothing was erased from this device.");
       }
 
-      for (const key of PULSE_DATA_KEYS) localStorage.removeItem(key);
+      for (const key of Object.keys(localStorage)) if (isSyncKey(key) || PULSE_DATA_KEYS.includes(key) || key === "pulse-sync-base") localStorage.removeItem(key);
       window.location.assign("/");
     } catch (error) {
       setResetError(error instanceof Error ? error.message : "Reset failed. Your data was not cleared.");

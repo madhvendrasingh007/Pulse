@@ -63,3 +63,15 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Your changes could not be saved. Please retry once the data store is online." }, { status: 503, headers: noStore });
   }
 }
+
+export async function DELETE() {
+  const ownerId = await owner();
+  if (!ownerId) return NextResponse.json({ error: "Sign in required." }, { status: 401, headers: noStore });
+  try {
+    await connectMongo();
+    await PulseState.deleteOne({ ownerId });
+    return NextResponse.json({ ok: true }, { headers: noStore });
+  } catch {
+    return NextResponse.json({ error: "Your private data could not be erased. Please retry." }, { status: 503, headers: noStore });
+  }
+}
