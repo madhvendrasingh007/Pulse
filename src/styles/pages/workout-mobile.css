@@ -140,3 +140,18 @@
 @media(max-width:360px){
   .wk-set-head,.wk-set{grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 64px;gap:6px;padding-inline:8px}
 }
+
+/* Keep set inputs readable on laptop cards; compact the action row on phones. */
+.wk-list{grid-template-columns:minmax(0,1fr)}
+@media(min-width:1600px){.wk-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1025px){
+  .wk-set-head,.wk-set{grid-template-columns:minmax(54px,68px) minmax(100px,1fr) minmax(100px,1fr) 72px;gap:8px}
+  .wk-set{padding-inline:9px}
+  .wk-set input{padding-inline:9px}
+}
+@media(max-width:560px){
+  .wk-card-foot{flex-direction:row;align-items:center;gap:7px}
+  .wk-card-foot .wk-btn{width:auto;min-height:38px;padding-inline:10px;font-size:12px}
+  .wk-card-foot .wk-btn:first-child{flex:0 0 auto}
+  .wk-card-foot .workout-completion{flex:1 1 auto;min-width:0;white-space:normal;line-height:1.2}
+}
