@@ -1,10 +1,11 @@
 "use client";
 
 import "./pulse-nav.css";
+import "./appearance.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, Dispatch, MouseEvent as ReactMouseEvent, SetStateAction } from "react";
 import { flushSync } from "react-dom";
-import { Activity, Apple, ArrowRight, BarChart3, CalendarDays, Check, ChevronsLeft, Circle, Cloud, CloudOff, Dumbbell, Flame, Flower2, History as HistoryIcon, LayoutDashboard, LoaderCircle, LogOut, Menu, X } from "lucide-react";
+import { Activity, Apple, ArrowRight, BarChart3, CalendarDays, Check, ChevronsLeft, Circle, Cloud, CloudOff, Dumbbell, Flame, Flower2, History as HistoryIcon, LayoutDashboard, LoaderCircle, LogOut, Menu, Palette, X } from "lucide-react";
 import type { SyncStatusDetail } from "@/lib/pulse/sync";
 import { nav } from "@/lib/pulse/shared";
 import type { Page } from "@/lib/pulse/shared";
@@ -211,6 +212,23 @@ export function AppTopbar({ page, theme, setTheme, style, setStyle, setMobileMen
   }, [page]);
 
   useEffect(() => {
+    if (activeStyle !== "glass" || !window.matchMedia("(hover: hover)").matches) return;
+    let frame = 0;
+    const move = (event: PointerEvent) => {
+      const card = (event.target as HTMLElement).closest<HTMLElement>(".pd-card,.panel,.module-panel,.stat-card,.nt-panel,.wk-panel,.fc-panel,.hs-panel,.ins-card,.pl-panel,.wt-panel,.cb-panel");
+      if (!card) return;
+      if (frame) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const box = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${event.clientX - box.left}px`);
+        card.style.setProperty("--my", `${event.clientY - box.top}px`);
+      });
+    };
+    document.addEventListener("pointermove", move, { passive: true });
+    return () => { document.removeEventListener("pointermove", move); if (frame) cancelAnimationFrame(frame); };
+  }, [activeStyle]);
+
+  useEffect(() => {
     if (!paletteOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") { setPaletteOpen(false); paletteButtonRef.current?.focus(); }
@@ -259,40 +277,41 @@ export function AppTopbar({ page, theme, setTheme, style, setStyle, setMobileMen
     window.setTimeout(() => shell?.classList.remove("style-morph"), 850);
   };
 
-  const paletteGroup = (group: "Dark" | "Light") => PULSE_THEMES.filter(item => item.group === group).map(item => (
-    <button key={item.id} type="button" className="theme-choice" aria-pressed={activeThemeId === item.id} onClick={event => applyTheme(item.id, event)}>
-      <i aria-hidden="true" style={{ background: `linear-gradient(135deg,${item.bg} 50%,${item.accent} 50%)` }}/>
-      <span>{item.name}</span>{theme === item.id && <Check size={14} aria-hidden="true"/>}
+  const swatches = (group: "Dark" | "Light") => PULSE_THEMES.filter(item => item.group === group).map(item => (
+    <button key={item.id} type="button" className="ap-swatch" aria-pressed={activeThemeId === item.id} onClick={event => applyTheme(item.id, event)}>
+      <span className="ap-chip" aria-hidden="true" style={{ background: item.bg }}><i style={{ background: item.accent }}/><i style={{ background: item.alt }}/></span>
+      <span className="ap-swatch-name">{item.name}</span>
+      {activeThemeId === item.id && <Check size={13} className="ap-swatch-check" aria-hidden="true"/>}
     </button>
   ));
+  const today = new Date();
+  const longDate = today.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return <header ref={barRef} className="topbar">
     <button type="button" aria-label="Open menu" className="mobile-menu" onClick={() => setMobileMenuOpen(true)}><Menu size={19}/></button>
-    <div className="crumb"><span className="crumb-root">My PULSE</span><span className="slash">/</span><span className="crumb-stack"><strong key={page} className="crumb-page">{page}</strong><small className="crumb-date">{new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</small></span></div>
+    <div className="crumb"><span className="crumb-root">My PULSE</span><span className="slash">/</span><span className="crumb-stack"><strong key={page} className="crumb-page">{page}</strong><small className="crumb-date">{today.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</small></span></div>
     <div className="top-actions">
       {guestMode&&<button type="button" className="guest-exit" onClick={()=>{document.cookie="pulse-guest-mode=; Path=/; Max-Age=0; SameSite=Lax";window.location.assign("/login")}}><LogOut size={14}/><span>Exit guest</span></button>}
       {!guestMode&&<SyncBadge/>}
-      <span className="date-pill" aria-label={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} title={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}>
-        <CalendarDays size={15}/><span className="date-day">{new Date().getDate()}</span><span className="date-month">{new Date().toLocaleDateString("en-IN", { month: "short" })}</span>
-      </span>
-      <div className="nav-style-switch" role="group" aria-label="Site design style">
-        {PULSE_STYLES.map(({ id, name }) => {
-          const Icon = styleIcons[id];
-          return <button key={id} type="button" className="nav-style-option" aria-label={name} title={name} aria-pressed={activeStyle === id} onClick={() => applyStyle(id)}>
-            <Icon size={15}/>{style === id && <span>{name}</span>}
-          </button>;
-        })}
-      </div>
+      <time className="date-pill" dateTime={today.toISOString().slice(0, 10)} aria-label={longDate} title={longDate}>
+        <CalendarDays size={14} aria-hidden="true"/><span>{today.toLocaleDateString("en-IN", { weekday: "short" })}</span><b>{today.getDate()}</b><span>{today.toLocaleDateString("en-IN", { month: "short" })}</span>
+      </time>
       <div className="theme-palette" ref={paletteRef}>
-        <button ref={paletteButtonRef} type="button" className="palette-trigger" aria-label={`Color theme: ${activeTheme.name}`} aria-haspopup="dialog" aria-expanded={paletteOpen} aria-controls="pulse-theme-menu" onClick={() => setPaletteOpen(open => !open)}>
-          <span style={{ background: `linear-gradient(135deg,${activeTheme.bg} 50%,${activeTheme.accent} 50%)` }}/>
+        <button ref={paletteButtonRef} type="button" className="ap-trigger" aria-label={`Appearance: ${activeTheme.name}, ${PULSE_STYLES.find(item => item.id === activeStyle)?.name}`} aria-haspopup="dialog" aria-expanded={paletteOpen} aria-controls="pulse-appearance" onClick={() => setPaletteOpen(open => !open)}>
+          <span className="ap-dot" aria-hidden="true" style={{ background: `linear-gradient(135deg,${activeTheme.accent},${activeTheme.alt})` }}/>
+          <Palette size={15} aria-hidden="true"/><span className="ap-trigger-label">Appearance</span>
         </button>
-        {paletteOpen && <div className="theme-menu" id="pulse-theme-menu" role="dialog" aria-label="Choose site color theme">
-          <section className="theme-menu-group" aria-label="Dark themes"><h3>Dark</h3>{paletteGroup("Dark")}</section>
-          <section className="theme-menu-group" aria-label="Light themes"><h3>Light</h3>{paletteGroup("Light")}</section>
-          <section className="theme-menu-group theme-menu-styles" aria-label="Design style"><h3>Style</h3>
-            {PULSE_STYLES.map(({ id, name }) => { const Icon = styleIcons[id]; return <button key={id} type="button" className="theme-choice" aria-pressed={activeStyle === id} onClick={() => applyStyle(id)}><Icon size={15}/><span>{name}</span>{activeStyle === id && <Check size={14} aria-hidden="true"/>}</button>; })}
+        {paletteOpen && <div className="ap-menu" id="pulse-appearance" role="dialog" aria-label="Appearance">
+          <section aria-label="Design style">
+            <h3>Style</h3>
+            <div className="ap-styles">{PULSE_STYLES.map(({ id, name, tagline }) => <button key={id} type="button" className="ap-style" data-style-id={id} aria-pressed={activeStyle === id} onClick={() => applyStyle(id)}>
+              <span className="ap-preview" aria-hidden="true"><i/><i/></span>
+              <span className="ap-style-name">{name}</span><small>{tagline}</small>
+              {activeStyle === id && <Check size={13} className="ap-style-check" aria-hidden="true"/>}
+            </button>)}</div>
           </section>
+          <section aria-label="Dark colors"><h3>Dark</h3><div className="ap-swatches">{swatches("Dark")}</div></section>
+          <section aria-label="Light colors"><h3>Light</h3><div className="ap-swatches">{swatches("Light")}</div></section>
         </div>}
       </div>
       <div className="top-avatar"><span>{guestMode?"G":"M"}</span></div>
