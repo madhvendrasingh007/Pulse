@@ -29,28 +29,36 @@
   .wk-stats{gap:8px;margin-bottom:12px}
   .wk-stats>div{padding:10px 12px;border-radius:12px}
 
-  /* Cards */
+  /* ---------- Exercise cards: compact ---------- */
   .wk-list{gap:10px}
-  .wk-card{gap:12px;padding:13px;border-radius:18px}
-  .wk-card-head{gap:11px}
-  .wk-num{flex-basis:34px;height:34px;border-radius:11px;font-size:14px}
-  .wk-icons{flex-direction:column;gap:2px}
-  .wk-icon{width:36px;height:36px}
-  .wk-icon.sm{width:28px;height:28px}
-  .wk-demo{max-height:210px;border-radius:13px}
-  .wk-video{max-height:200px;aspect-ratio:16/9}
+  .wk-card{gap:10px;padding:12px;border-radius:16px}
+  .wk-card-head{gap:10px}
+  .wk-num{width:30px;height:30px;border-radius:10px;font-size:13px}
+  .wk-title h4{margin-bottom:6px;padding-top:0;font-size:16px}
+  .wk-chip{font-size:11.5px;padding:4px 9px}
+  .wk-target,.wk-target b{font-size:13px}
+  .wk-secondary,.wk-exercise-note{font-size:12px}
+
+  /* Menu button sits flush in the corner and keeps a 36px touch target */
+  .wk-menu-wrap{margin:-4px -4px 0 0}
+  .wk-menu{min-width:210px}
+  .wk-menu button{min-height:46px}
+
+  .wk-demo{max-height:210px;border-radius:12px}
+  .wk-video{max-height:210px}
 
   /* Set rows: big touch targets, 16px inputs so iOS never zooms */
-  .wk-set-head,.wk-set{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 62px;gap:7px}
+  .wk-set-head,.wk-set{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 40px;gap:6px}
+  .wk-sets.has-extra .wk-set-head,.wk-sets.has-extra .wk-set{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 40px 28px}
   .wk-set-head{padding:0 8px}
-  .wk-set{padding:7px 8px;border-radius:12px}
-  .wk-set input{height:42px;padding:0 9px;border-radius:10px}
-  .wk-check{width:30px;height:30px}
+  .wk-set{padding:5px 8px;border-radius:12px}
+  .wk-set input{height:42px;padding:0 6px;border-radius:10px;font-size:16px}
+  .wk-check{width:32px;height:32px}
+  .wk-icon.sm{width:28px;height:28px}
 
-  .wk-card-foot{gap:8px}
-  .wk-card-foot .wk-btn{flex:1 1 140px;min-height:42px}
-  .wk-map-reference{border-radius:14px}
-  .wk-reference-grid{padding:4px 13px 14px}
+  /* Footer: two equal, full-height thumb buttons */
+  .wk-card-foot{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px}
+  .wk-card-foot .wk-btn{min-height:44px;padding:0 10px;font-size:13px}
 
   /* Dialog + lightbox */
   .wk-dialog{padding:15px;border-radius:20px}
@@ -72,33 +80,20 @@
   .wk-ring{width:76px}
   .wk-ring-label b{font-size:21px}
   .wk-day-title h2{font-size:24px}
-  .wk-chip{font-size:11.5px;padding:4px 9px}
 
-  .wk-card{padding:11px}
-  .wk-title h4{font-size:16.5px}
-  .wk-target,.wk-target b{font-size:13px}
+  .wk-card{padding:10px}
+  .wk-title h4{font-size:15.5px}
 
-  .wk-set-head,.wk-set{grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 54px;gap:5px}
-  .wk-set input{height:40px;padding:0 6px}
-  .wk-set-n{font-size:14px}
-  .wk-set-n em{display:none}
-  .wk-check{width:28px;height:28px}
-  .wk-set-end{gap:4px}
+  .wk-set-head,.wk-set{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 38px;gap:5px}
+  .wk-sets.has-extra .wk-set-head,.wk-sets.has-extra .wk-set{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 38px 26px}
+  .wk-set{padding:5px 6px}
+  .wk-set input{height:40px;padding:0 4px}
+  .wk-set-n{font-size:13px}
+  .wk-check{width:30px;height:30px}
   .wk-icon.sm{width:26px;height:26px}
 
+  .wk-card-foot .wk-btn{font-size:12.5px;padding:0 8px}
   .wk-target-inputs{grid-template-columns:1fr}
-}
-
-/* Keep exercise demos in the normal flow on phones and tablets. Desktop keeps
-   the sets-left / demo-right layout from workouts.css. */
-@media(max-width:1024px){
-  .app-shell .wk-card.has-media{grid-template-columns:minmax(0,1fr);grid-template-areas:none;min-width:0}
-  .app-shell .wk-card.has-media>.wk-card-head,.app-shell .wk-card.has-media>.wk-progress,.app-shell .wk-card.has-media>.wk-sets,
-  .app-shell .wk-card.has-media>.wk-demo-block,.app-shell .wk-card.has-media>.wk-guide-link,.app-shell .wk-card.has-media>.wk-card-foot{grid-area:auto;min-width:0}
-  .app-shell .wk-card.has-media>.wk-demo-block,.app-shell .wk-card.has-media>.wk-guide-link{display:grid;width:100%;align-self:stretch}
-  .app-shell .wk-card.has-media>.wk-demo-block .wk-demo{display:block;width:100%;min-width:0;min-height:170px;max-height:320px;aspect-ratio:16/9;visibility:visible;opacity:1}
-  .app-shell .wk-card.has-media>.wk-demo-block .wk-demo img{display:block;width:100%;height:100%;min-height:168px;object-fit:contain}
-  .app-shell .wk-card.has-media .wk-video{display:block;width:100%;max-height:320px}
 }
 
 /* Landscape phones: keep the hero compact */
@@ -108,17 +103,11 @@
   .wk-lightbox img{max-height:calc(100dvh - 80px)}
 }
 
-/* ---------- Responsive workout layout ---------- */
+/* ---------- Responsive workout layout (all sizes) ---------- */
 .wk,.wk-panel,.wk-card,.wk-hero,.wk-title,.wk-sets{min-width:0}
-.wk-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
 .wk-title h4{overflow-wrap:anywhere}
-.wk-meta{flex-wrap:wrap}
-.wk-demo img,.wk-video{max-width:100%;height:auto}
+.wk-demo img,.wk-video{max-width:100%}
 .wk-set input{min-width:0;width:100%}
-.wk-demo-content{min-width:0;animation:wk-open .24s var(--wk-ease) both}
-.wk-demo-disclosure{color:var(--wk-accent);border-color:color-mix(in srgb,var(--wk-accent) 30%,var(--wk-border));background:color-mix(in srgb,var(--wk-accent) 8%,var(--wk-surface))}
-.wk-demo-disclosure svg{transition:transform .22s var(--wk-ease)}
-.wk-demo-disclosure.is-open svg{transform:rotate(180deg)}
 
 @media(max-width:560px){
   .wk-tabs{display:flex;overflow-x:auto;gap:6px;margin-inline:-4px;padding:2px 4px 6px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -128,36 +117,22 @@
   .wk-hero{grid-template-columns:auto minmax(0,1fr);row-gap:12px}
   .wk-day-actions{grid-column:1/-1}
   .wk-day-actions .wk-btn{width:100%;justify-content:center;min-height:44px}
-  .wk-card-head{gap:10px}
-  .wk-icons{flex-direction:column;gap:6px}
-  .wk-card-foot{flex-direction:row;align-items:stretch;gap:7px}
-  .wk-card-foot .wk-btn{width:auto;justify-content:center;min-height:40px;padding-inline:9px;font-size:12px}
-  .wk-card-foot .wk-btn:first-child{flex:0 0 auto}
-  .wk-card-foot .workout-completion{flex:1 1 auto;min-width:0;white-space:normal;line-height:1.2}
-  .wk-set-head,.wk-set{grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 58px;gap:6px}
-  .wk-set input{min-height:44px;font-size:16px}
   .wk-week-head{flex-direction:column;align-items:stretch;gap:10px}
   .wk-week-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .wk-date-picker{flex:1 1 150px}
   .wk-dialog{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
 }
 @media(max-width:360px){
-  .wk-set-head,.wk-set{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 52px;gap:5px;padding-inline:7px}
+  .wk-set-head,.wk-set{grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 36px;gap:4px;padding-inline:6px}
+  .wk-sets.has-extra .wk-set-head,.wk-sets.has-extra .wk-set{grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 36px 24px}
+  .wk-demo-toggle{padding:0 8px}
 }
 
-/* Typical laptops keep each session full-width; only very wide screens split. */
-@media(min-width:1720px){.wk-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Tablet / desktop tweaks for the set rows */
 @media(min-width:1025px){
   .wk-set-head,.wk-set{grid-template-columns:64px minmax(130px,1fr) minmax(130px,1fr) 72px;gap:9px}
+  .wk-sets.has-extra .wk-set-head,.wk-sets.has-extra .wk-set{grid-template-columns:64px minmax(130px,1fr) minmax(130px,1fr) 72px 34px}
   .wk-set{padding-inline:10px}
-  .wk-set input{padding-inline:10px}
-}
-@media(min-width:1025px){
-  .wk-card.has-media{grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr)}
-  .wk-card.has-media>.wk-sets{min-width:0}
-  .wk-card.has-media .wk-set-head,.wk-card.has-media .wk-set{grid-template-columns:58px minmax(105px,1fr) minmax(105px,1fr) 66px;gap:7px}
-}
-@media(max-width:420px){
-  .wk-card-foot .wk-btn{font-size:11.5px;padding-inline:7px}
-  .wk-set input{padding-inline:5px}
+  .wk-card.demo-open .wk-set-head,.wk-card.demo-open .wk-set{grid-template-columns:52px minmax(100px,1fr) minmax(100px,1fr) 60px;gap:7px}
+  .wk-card.demo-open .wk-sets.has-extra .wk-set-head,.wk-card.demo-open .wk-sets.has-extra .wk-set{grid-template-columns:52px minmax(100px,1fr) minmax(100px,1fr) 60px 30px}
 }
