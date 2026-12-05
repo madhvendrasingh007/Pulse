@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#0a1411" };
 
-const themeBootstrap = `try{var r=document.documentElement;var a=["obsidian","gold","midnight","emerald","plum","nord","dracula","catppuccin","ivory","cloud"];var t=localStorage.getItem("pulse-color-theme")||localStorage.getItem("pulse-theme");if(t==="dark")t="obsidian";if(t==="light")t="ivory";r.dataset.theme=a.indexOf(t)>=0?t:"obsidian";var s=localStorage.getItem("pulse-style");r.dataset.style=["classic","glass","neu","clay","brutal"].indexOf(s)>=0?s:"classic"}catch(e){document.documentElement.dataset.theme="obsidian";document.documentElement.dataset.style="classic"}`;
+const themeBootstrap = `try{var r=document.documentElement;var a=["obsidian","ocean","ember","orchid","cloud","sage","blush","lilac"];var t=localStorage.getItem("pulse-color-theme")||localStorage.getItem("pulse-theme");if(t==="dark")t="obsidian";if(t==="light")t="cloud";r.dataset.theme=a.indexOf(t)>=0?t:"obsidian";var s=localStorage.getItem("pulse-style");r.dataset.style=["classic","glass","neu","clay","brutal"].indexOf(s)>=0?s:"classic"}catch(e){document.documentElement.dataset.theme="obsidian";document.documentElement.dataset.style="classic"}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }}/></head><body>{children}</body></html>;
