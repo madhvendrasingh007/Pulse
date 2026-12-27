@@ -13,6 +13,13 @@ import { Empty } from "@/components/ui/empty-state";
 const MUSCLE_GROUPS=["General","Chest","Upper chest","Mid-back","Lats","Shoulders","Front delts","Side delts","Rear delts","Upper back","Traps","Arms","Biceps","Brachialis","Forearms","Triceps","Quads","Hamstrings","Glutes","Calves","Abs","Core","Lower back","Hip flexors","Cardio","Mobility","Full body","Push","Pull"];
 const WORKOUT_TEMPLATE_SOURCE="pulse-empty-workouts-v5";
 const WORKOUT_CUSTOM_SOURCE="pulse-user-workouts-v1";
+const ALTERNATIVES:[string,string,string,string][]=[
+  ["Chest","Incline push-up","3","8–15"],["Chest","Dumbbell floor press","3","8–12"],["Chest","Resistance-band chest press","3","10–15"],
+  ["Back","Resistance-band row","3","10–15"],["Back","Dumbbell row","3","8–12"],["Back","Band pull-apart","3","12–20"],
+  ["Shoulders","Seated dumbbell press","3","8–12"],["Shoulders","Lateral raise","3","12–15"],["Shoulders","Pike push-up","3","6–12"],
+  ["Legs","Goblet squat","3","8–12"],["Legs","Reverse lunge","3","8–12 / side"],["Legs","Glute bridge","3","12–20"],
+  ["Core","Dead bug","3","8–12 / side"],["Core","Plank","3","30–60 sec"],["Cardio","Brisk walk","1","15–30 min"],
+];
 const emptyWeeklyPlan=():Record<string,WeeklyExercise[]>=>({mon:[],tue:[],wed:[],thu:[],fri:[],sat:[],sun:[]});
 const wkHue=(s:string)=>[...s].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360;
 const wkChip=(s:string)=>({"--c":`hsl(${wkHue(s)} 70% 62%)`}) as CSSProperties;
@@ -38,6 +45,13 @@ export function WeeklyWorkoutPlanner({addRequest,plans,plansReady,setPlans,histo
   const [zoom,setZoom]=useState<{url:string;name:string}|null>(null);
   const [menuId,setMenuId]=useState<string|null>(null);
   const [selectedWeek,setSelectedWeek]=useState("");
+  const [focusReady,setFocusReady]=useState(false);
+  const [focusByDate,setFocusByDate]=useState<Record<string,{bodyPart:string;expected:string[]}>>({});
+  const [expectedDraft,setExpectedDraft]=useState("");
+  useEffect(()=>{const load=()=>{try{setFocusByDate(JSON.parse(localStorage.getItem("pulse-workout-focus")??"{}"))}catch{setFocusByDate({})}setFocusReady(true)};load();window.addEventListener("pulse-cloud-hydrated",load);return()=>window.removeEventListener("pulse-cloud-hydrated",load)},[]);
+  useEffect(()=>{if(focusReady){localStorage.setItem("pulse-workout-focus",JSON.stringify(focusByDate));window.dispatchEvent(new Event("pulse-local-write"))}},[focusByDate,focusReady]);
+  const focusForDate=focusByDate[date]??{bodyPart:"",expected:[]};
+  const updateFocus=(patch:Partial<{bodyPart:string;expected:string[]}>)=>setFocusByDate(current=>({...current,[date]:{...(current[date]??{bodyPart:"",expected:[]}),...patch}}));
   const plannedItems=plans[day]??[];
   const items=plannedItems.map(item=>{const log=completions.find(entry=>entry.workoutId===item.id&&entry.date===date);return log?{...item,sets:log.sets,reps:log.reps,rest:log.rest,actualSets:log.actualSets??item.actualSets,completedDates:log.completed?[...new Set([...(item.completedDates??[]),date])]:(item.completedDates??[]).filter(completedDate=>completedDate!==date)}:item});
   const dayIndex=weekKeys.indexOf(day as typeof weekKeys[number]);
@@ -77,12 +91,13 @@ export function WeeklyWorkoutPlanner({addRequest,plans,plansReady,setPlans,histo
   const exercisesDone=items.filter(x=>x.completedDates?.includes(selectedDate)||completions.some(entry=>entry.workoutId===x.id&&entry.date===selectedDate&&entry.completed)).length;
   const pct=allRows.length?Math.round(setsDone/allRows.length*100):0;
   const hasPlan=Object.values(plans).some(dayItems=>dayItems.length>0);
-  const saveSnapshot=(label?:string,snapshotDate=selectedDate,uniquePlanVersion=false)=>{
-    if(readOnly||!hasPlan)return;
+  const saveSnapshot=(label?:string,snapshotDate=selectedDate,uniquePlanVersion=false,planOverride?:Record<string,WeeklyExercise[]>)=>{
+    const plan=JSON.parse(JSON.stringify(planOverride??plans)) as Record<string,WeeklyExercise[]>;
+    if(readOnly||!Object.values(plan).some(dayItems=>dayItems.length))return;
     const savedAt=new Date().toISOString();
     const suggested=`Workout plan · ${new Date(`${snapshotDate}T12:00:00`).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}`;
-    const plan=JSON.parse(JSON.stringify(plans)) as Record<string,WeeklyExercise[]>;
-    const dayLogs:WorkoutCompletionEntry[]=items.map(exercise=>{
+    const snapshotItems=plan[day]??[];
+    const dayLogs:WorkoutCompletionEntry[]=snapshotItems.map(exercise=>{
       const previous=completions.find(entry=>entry.workoutId===exercise.id&&entry.date===snapshotDate);
       const completed=exercise.completedDates?.includes(snapshotDate)??previous?.completed??false;
       return{id:previous?.id??createLocalId(),workoutId:exercise.id,date:snapshotDate,name:exercise.name,focus:exercise.focus??"General",sets:exercise.sets,reps:exercise.reps,rest:exercise.rest,actualSets:exercise.actualSets.map(set=>({...set})),completed,recordedAt:savedAt};
@@ -96,8 +111,9 @@ export function WeeklyWorkoutPlanner({addRequest,plans,plansReady,setPlans,histo
       const archive:WorkoutWeekArchiveEntry={id:existing?.id??`week-${startDate}`,startDate,endDate,savedAt,plan,completions:weekLogs};
       return[archive,...all.filter(entry=>entry.startDate!==startDate)].sort((a,b)=>b.startDate.localeCompare(a.startDate));
     });
-    for(const entry of dayLogs){const exercise=items.find(item=>item.id===entry.workoutId);if(exercise)onProgress(exercise,snapshotDate,entry.completed)}
+    for(const entry of dayLogs){const exercise=snapshotItems.find(item=>item.id===entry.workoutId);if(exercise)onProgress(exercise,snapshotDate,entry.completed)}
   };
+  const addAlternative=(row:[string,string,string,string])=>{if(readOnly)return;const [focus,name,sets,reps]=row;const entry:WeeklyExercise={id:createLocalId(),name,sets:Number(sets),reps,rest:"",notes:"Alternative exercise",mediaUrl:"",focus,secondaryMuscles:"",actualSets:Array.from({length:Number(sets)},()=>({reps:"",weight:""})),completedDates:[]};const next={...plans,[day]:[...(plans[day]??[]),entry]};localStorage.setItem("pulse-workout-template",WORKOUT_CUSTOM_SOURCE);setPlans(next);saveSnapshot(`Alternative added · ${date}`,date,false,next)};
   useEffect(()=>{if(readOnly||!plansReady)return;const current=mondayKey(today);const active=localStorage.getItem("pulse-active-workout-week");if(!active){localStorage.setItem("pulse-active-workout-week",current);return}if(active>=current)return;const archiveEntries:WorkoutWeekArchiveEntry[]=[];for(let start=active;start<current;start=shiftDate(start,7)){const end=shiftDate(start,6);archiveEntries.push({id:`week-${start}`,startDate:start,endDate:end,savedAt:new Date().toISOString(),plan:JSON.parse(JSON.stringify(plans)) as Record<string,WeeklyExercise[]>,completions:completions.filter(entry=>entry.date>=start&&entry.date<=end)})}setWeekHistory(existing=>[...archiveEntries.filter(entry=>!existing.some(saved=>saved.startDate===entry.startDate)),...existing].sort((a,b)=>b.startDate.localeCompare(a.startDate)));setPlans(existing=>Object.fromEntries(Object.entries(existing).map(([key,items])=>[key,items.map(item=>({...item,actualSets:item.actualSets.map(set=>({reps:"",weight:"",done:false}))}))])));localStorage.setItem("pulse-active-workout-week",current);window.dispatchEvent(new Event("pulse-local-write"))},[plansReady,today,readOnly]);
   const resetPlan=()=>{if(!hasPlan){setPlans({});return;}if(!window.confirm("Save this workout plan to History, then reset the weekly plan?"))return;saveSnapshot("Weekly plan archived before reset · "+new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}));setPlans({});};
   const thisWeekStart=mondayKey(today);const thisWeekEnd=shiftDate(thisWeekStart,6);const chosenArchive=weekHistory.find(entry=>entry.id===selectedWeek);const reportStart=chosenArchive?.startDate??thisWeekStart;const reportEnd=chosenArchive?.endDate??thisWeekEnd;const reportPlan=chosenArchive?.plan??plans;const reportLogs=chosenArchive?.completions??completions.filter(entry=>entry.date>=reportStart&&entry.date<=reportEnd);
@@ -132,6 +148,25 @@ export function WeeklyWorkoutPlanner({addRequest,plans,plansReady,setPlans,histo
 
     {/* ===== Print report (unchanged) ===== */}
     <section className="wk-print-report" aria-hidden="true"><h1>PULSE · Workout week</h1><p>{reportStart} to {reportEnd}{chosenArchive?" · Archived":" · Current week"}</p>{hasPlan?null:<p>No saved exercises in this plan.</p>}{["mon","tue","wed","thu","fri","sat","sun"].map(key=>{const dayEntries=reportPlan[key]??[];if(!dayEntries.length)return null;const weekday=weekKeys.indexOf(key as typeof weekKeys[number]);return <section key={key}><h2>{dayNames[weekday]}</h2>{dayEntries.map(item=>{const logs=reportLogs.filter(entry=>entry.workoutId===item.id&&entry.date>=reportStart&&entry.date<=reportEnd);return <article key={item.id}><b>{item.name}</b><span>{item.focus??"General"} · {item.sets>0?`${item.sets} sets × `:""}{item.reps}{item.rest?` · Rest ${item.rest}`:""}</span>{item.notes&&<small>{item.notes}</small>}{logs.length?logs.map(log=><div key={log.id}>{log.date} · {log.completed?"Completed":"In progress"} · {(log.actualSets??[]).map((set,i)=>`Set ${i+1}: ${set.reps||"—"} reps × ${set.weight||"—"} kg${set.done?" ✓":""}`).join("; ")}</div>):<small>Not logged this week</small>}</article>})}</section>})}</section>
+
+    <section className="wk-panel wk-focus-plan" aria-labelledby="wk-focus-title">
+      <div className="wk-focus-head"><div><span className="wk-focus-kicker">TODAY’S TRAINING TARGET</span><h3 id="wk-focus-title">What are you training?</h3><p>Set your body focus and list the exercises you expect to complete.</p></div><label className="wk-focus-field"><span>Body part</span><input value={focusForDate.bodyPart} onChange={event=>updateFocus({bodyPart:event.target.value})} placeholder="e.g. Back and biceps" disabled={readOnly}/></label></div>
+      <div className="wk-expected-wrap">
+        <div className="wk-section-label"><b>Expected exercises</b><small>{focusForDate.expected.length} planned</small></div>
+        <div className="wk-expected-table" role="table" aria-label="Expected exercises">
+          <div className="wk-expected-row wk-expected-head" role="row"><span role="columnheader">#</span><span role="columnheader">Exercise to complete</span><span role="columnheader">Status</span><span role="columnheader">Action</span></div>
+          {focusForDate.expected.map((name,index)=><div className="wk-expected-row" role="row" key={`${index}-${name}`}>
+            <span role="cell">{String(index+1).padStart(2,"0")}</span><span role="cell" className="wk-expected-name">{name}</span><span role="cell"><span className="wk-expect-tag">Planned</span></span>
+            <span role="cell">{!readOnly&&<button type="button" className="wk-expected-remove" aria-label={`Remove ${name} from expected exercises`} onClick={()=>updateFocus({expected:focusForDate.expected.filter((_,i)=>i!==index)})}><X size={15}/></button>}</span>
+          </div>)}
+          {focusForDate.expected.length===0&&<p className="wk-expected-empty">Add the movements you want to get through today.</p>}
+        </div>
+        {!readOnly&&<form className="wk-expected-add" onSubmit={event=>{event.preventDefault();const name=expectedDraft.trim();if(name){updateFocus({expected:[...focusForDate.expected,name]});setExpectedDraft("")}}}>
+          <input value={expectedDraft} onChange={event=>setExpectedDraft(event.target.value)} placeholder="Add an expected exercise…" aria-label="Expected exercise name"/>
+          <button type="submit" className="wk-btn" disabled={!expectedDraft.trim()}><Plus size={15}/> Add to list</button>
+        </form>}
+      </div>
+    </section>
 
     {/* ===== Selected day ===== */}
     <section className="wk-panel wk-day">
@@ -198,6 +233,7 @@ export function WeeklyWorkoutPlanner({addRequest,plans,plansReady,setPlans,histo
 
     </section>
 
+    <section className="wk-panel wk-alternatives" aria-labelledby="wk-alternatives-title"><div className="wk-alternatives-head"><div><span className="wk-focus-kicker">FLEXIBLE OPTIONS</span><h3 id="wk-alternatives-title">Alternative exercises</h3><p>Tap + to add an option to today’s main plan and save a History snapshot.</p></div><span className="wk-alt-count">{ALTERNATIVES.length} options</span></div><div className="wk-alternative-table" role="table" aria-label="Alternative exercises"><div className="wk-alternative-row wk-alternative-labels" role="row"><span role="columnheader">Focus</span><span role="columnheader">Exercise</span><span role="columnheader">Target</span><span role="columnheader">Add</span></div>{ALTERNATIVES.map((row,index)=><div className="wk-alternative-row" role="row" key={`${row[0]}-${row[1]}`}><span role="cell"><span className="wk-chip" style={wkChip(row[0])}>{row[0]}</span></span><b role="cell">{row[1]}</b><span role="cell" className="wk-alt-target">{row[2]} × {row[3]}</span><span role="cell"><button type="button" className="wk-alt-add" aria-label={`Add ${row[1]} to today's plan and save History`} disabled={readOnly} onClick={()=>addAlternative(row)}><Plus size={17}/></button></span></div>)}</div></section>
     <p className="wk-note">Planned sets are a target — add as many extra sets as you actually do. Everything saves in this browser and syncs to your private store.</p>
 
     <AnimatePresence>{zoom&&<><motion.button className="scrim" aria-label="Close preview" onClick={()=>setZoom(null)} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}/><motion.div className="wk-lightbox" initial={{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:.98}}><div className="wk-lightbox-bar"><b>{zoom.name}</b><button className="icon-btn" aria-label="Close" onClick={()=>setZoom(null)}><X size={18}/></button></div><img src={zoom.url} alt={`${zoom.name} demo`}/></motion.div></>}</AnimatePresence>

@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 import { connectMongo } from "@/lib/db/mongoose";
 import { PulseState } from "@/models/pulse-state";
 
-const staticKeys = new Set(["pulse-habits", "pulse-weight-logs", "pulse-energy-profile", "pulse-exercise-burns", "pulse-calorie-targets", "pulse-nutrition-goals", "pulse-activity-factor", "pulse-events", "pulse-weekly-workouts", "pulse-workout-history", "pulse-workout-completions", "pulse-workout-week-history", "pulse-active-workout-week", "pulse-page-history", "pulse-history-auto-pages", "pulse-food-logs", "pulse-quick-dish-edits", "pulse-quick-dish-removed", "pulse-workout-template", "pulse-face-routine", "pulse-theme"]);
+const staticKeys = new Set(["pulse-habits", "pulse-weight-logs", "pulse-energy-profile", "pulse-exercise-burns", "pulse-calorie-targets", "pulse-nutrition-goals", "pulse-activity-factor", "pulse-events", "pulse-weekly-workouts", "pulse-workout-history", "pulse-workout-completions", "pulse-workout-week-history", "pulse-active-workout-week", "pulse-page-history", "pulse-history-auto-pages", "pulse-food-logs", "pulse-quick-dish-edits", "pulse-quick-dish-removed", "pulse-workout-template", "pulse-workout-focus", "pulse-face-routine", "pulse-theme"]);
 /** One record of saved daily snapshots per calendar month, e.g. pulse-snapshots-2026-05. */
 const isAllowedKey = (key: string) => staticKeys.has(key) || /^pulse-snapshots-\d{4}-(0[1-9]|1[0-2])$/.test(key);
 const changesSchema = z.record(z.string(), z.unknown()).refine((record) => Object.keys(record).every(isAllowedKey), "Unsupported PULSE data field");
