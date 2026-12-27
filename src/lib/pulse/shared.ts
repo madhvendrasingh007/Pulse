@@ -32,7 +32,7 @@ export type FaceStep={id:string;label:string;why:string;time:string};export type
 export const eventDay=(date:string)=>String(date).slice(0,10);
 export const localDay = (date = new Date()) => { const d = new Date(date.getTime() - date.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 10); };
 export const nav: { name: Page; icon: LucideIcon }[] = [
-  { name: "Dashboard", icon: Home }, { name: "Habits", icon: Check }, { name: "Workouts", icon: Dumbbell }, { name: "Nutrition", icon: Apple }, { name: "Face Care", icon: Flower2 }, { name: "Calorie Burn", icon: Flame }, { name: "Weight", icon: Weight }, { name: "Planner", icon: CalendarDays }, { name: "History", icon: Clock3 }, { name: "Insights", icon: TrendingUp }, { name: "AI Coach", icon: Sparkles }, { name: "Settings", icon: Settings },
+  { name: "Dashboard", icon: Home }, { name: "Habits", icon: Check }, { name: "Workouts", icon: Dumbbell }, { name: "Nutrition", icon: Apple }, { name: "Calorie Burn", icon: Flame }, { name: "Weight", icon: Weight }, { name: "Planner", icon: CalendarDays }, { name: "History", icon: Clock3 }, { name: "Insights", icon: TrendingUp }, { name: "AI Coach", icon: Sparkles }, { name: "Settings", icon: Settings },
 ];
 export const faceRoutineSteps=(date:string,startDate:string,weekdayOverride?:number,monthOverride?:1|2,custom?:FaceRoutineState["custom"])=>{
   const dayNumber=Math.floor((new Date(`${date}T12:00:00`).getTime()-new Date(`${startDate}T12:00:00`).getTime())/86400000)+1;

@@ -5,14 +5,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import {
   Activity, Apple, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, CalendarDays,
-  Check, Clock3, Dumbbell, Flame, Flower2, Plus, Sparkles, Sun, Weight,
+  Check, Clock3, Dumbbell, Flame, Plus, Sparkles, Weight,
 } from "lucide-react";
 import {
   Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import { habitDoneOnDate, eventDay, fmt, faceRoutineSteps, habitIcons, dayNames } from "@/lib/pulse/shared";
-import type { Food, Habit, WeightLog, WeeklyExercise, FaceRoutineState } from "@/lib/pulse/shared";
+import { habitDoneOnDate, eventDay, fmt, habitIcons, dayNames } from "@/lib/pulse/shared";
+import type { Food, Habit, WeightLog, WeeklyExercise } from "@/lib/pulse/shared";
 import type { EnergyProfile } from "@/lib/calculations/energy";
 import type { PlannerEvent } from "@/components/planner-manager";
 
@@ -23,9 +23,7 @@ type DashboardData = {
   todayHabits: Habit[]; completedHabits: Habit[];
   energyTrend: { date: string; label: string; intake: number; burn: number }[];
   todayWorkouts: WeeklyExercise[]; completedWorkouts: WeeklyExercise[];
-  currentFaceMonth: 1 | 2; shownFaceMonth: 1 | 2;
-  todayFace: ReturnType<typeof faceRoutineSteps>; todayFaceDone: number;
-  faceRoutine: FaceRoutineState; todayFoods: Food[];
+  todayFoods: Food[];
   nutritionGoals: { calories: number; protein: number; carbs: number; fats: number };
   profile: EnergyProfile; weights: WeightLog[];
   upcomingEvents: PlannerEvent[]; recentPastEvents: PlannerEvent[];
@@ -34,8 +32,7 @@ type DashboardActions = {
   setPage: (page: import("@/lib/pulse/shared").Page) => void;
   setSelectedDate: (date: string) => void; toggleHabit: (id: string, date?: string) => void;
   openWeightEntry: () => void; openHabitEditor: () => void; openNewFood: () => void;
-  onQuickLog: () => void; toggleFaceStep: (id: string, date: string) => void;
-  setFaceMonthSelection: (month: 1 | 2) => void;
+  onQuickLog: () => void;
 };
 const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const cssVar = (name: string, value: string | number) => ({ [name]: value }) as CSSProperties;
@@ -113,12 +110,11 @@ function EnergyTip({ active, payload, label }: { active?: boolean; payload?: Tip
 export function DashboardPage({ data, actions }: { data: DashboardData; actions: DashboardActions }) {
   const {
     today, todayNutrition, todayEnergy, todayHabits, completedHabits, energyTrend,
-    todayWorkouts, completedWorkouts, currentFaceMonth, shownFaceMonth, todayFace,
-    todayFaceDone, faceRoutine, todayFoods, nutritionGoals, profile, weights,
+    todayWorkouts, completedWorkouts, todayFoods, nutritionGoals, profile, weights,
     upcomingEvents, recentPastEvents,
   } = data;
   const { setPage, setSelectedDate, toggleHabit, openWeightEntry, openHabitEditor,
-    openNewFood, toggleFaceStep, setFaceMonthSelection, onQuickLog } = actions;
+    openNewFood, onQuickLog } = actions;
   const gradId = useId().replace(/:/g, "");
   const dashboardRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"dark" | "light">("dark");
@@ -276,7 +272,7 @@ export function DashboardPage({ data, actions }: { data: DashboardData; actions:
       </article>
     </section>
 
-    <section className="pd-grid pd-two-column">
+    <section className="pd-grid pd-single-column">
       <article className="pd-card pd-panel" data-reveal>
         <div className="pd-panel-head"><div><span className="pd-eyebrow"><i/> Today’s intentions</span><h2>Small steps, kept.</h2><p>Tap a habit to update today’s record.</p></div><button className="pd-link-button" onClick={() => setPage("Habits")}>Manage <ArrowRight size={13}/></button></div>
         <div className="pd-habit-list">{todayHabits.map((habit, index) => {
@@ -322,15 +318,6 @@ export function DashboardPage({ data, actions }: { data: DashboardData; actions:
         })}</div>
         {todayFoods.length ? <div className="pd-food-list">{todayFoods.slice(-3).reverse().map(food => <div key={food.id}><span><Apple size={13}/>{food.name}</span><small>{fmt(food.calories)} kcal · P {fmt(food.protein)}g · C {fmt(food.carbs)}g</small></div>)}</div> : <p className="pd-empty">No food logged today. Add a meal to start your record.</p>}
         <button className="pd-secondary-button" onClick={() => { setSelectedDate(today); openNewFood(); }}><Plus size={14}/> Log food</button>
-      </article>
-      <article className="pd-card pd-panel" data-reveal>
-        <div className="pd-panel-head"><div><span className="pd-eyebrow"><i/> Face care · month {currentFaceMonth}</span><h2>Morning and night, in order.</h2><p>{todayFaceDone} of {todayFace.steps.length} steps checked today.</p></div><Flower2 className="pd-face-mark" size={22}/></div>
-        <div className="pd-month-switch" role="group" aria-label="Preview face care month">{([1, 2] as const).map(month => <button key={month} type="button" className={shownFaceMonth === month ? "selected" : ""} aria-pressed={shownFaceMonth === month} onClick={() => setFaceMonthSelection(month)}>Month {month}{currentFaceMonth === month && <small>Current</small>}</button>)}</div>
-        <div className="pd-routines">{[{ title: "Morning", steps: todayFace.morning }, { title: "Night", steps: todayFace.night }].map(({ title, steps }) => <div className="pd-routine" key={title}>
-          <div className="pd-routine-head"><b><Sun size={13}/>{title} routine</b><small>{steps.filter(step => (faceRoutine.completed[today] ?? []).includes(step.id)).length}/{steps.length} done</small></div>
-          {steps.map((step, index) => { const done = (faceRoutine.completed[today] ?? []).includes(step.id); return <button key={step.id} type="button" className={`pd-face-step${done ? " is-done" : ""}`} aria-pressed={done} disabled={shownFaceMonth !== currentFaceMonth} onClick={() => toggleFaceStep(step.id, today)}><span>{index + 1}</span><strong>{step.label}</strong><i>{done && <Check size={12}/>}</i></button>; })}
-        </div>)}</div>
-        <button className="pd-secondary-button" onClick={() => setPage("Face Care")}>Open face care guide <ArrowRight size={14}/></button>
       </article>
     </section>
 

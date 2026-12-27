@@ -31,9 +31,11 @@
   --nt-soft:var(--surface-soft,color-mix(in srgb,#808080 7%,transparent));
   --nt-bg:var(--background,#f6f7f9);
   --nt-danger:var(--danger,#ef5a4f);
-  --nt-protein:var(--chart-series-1,#3b82f6);
-  --nt-carbs:var(--chart-series-2,#f2b134);
-  --nt-fats:var(--violet,#8b5cf6);
+  /* Keep nutrition metrics visually distinct across every site theme. */
+  --nt-protein:#3b82f6;
+  --nt-carbs:#f59e0b;
+  --nt-fats:#a855f7;
+  --nt-calories:#14b8a6;
   --nt-ease:cubic-bezier(.22,1,.36,1);
   --nt-spring:cubic-bezier(.34,1.56,.64,1);
   display:flex;flex-direction:column;gap:clamp(14px,2.2vw,22px);

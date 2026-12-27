@@ -4,7 +4,6 @@ import "@/components/pulse-nav.css";
 import "@/styles/pages/dashboard.css";
 import "@/styles/pages/habits.css";
 import "@/styles/pages/nutrition.css";
-import "@/styles/pages/face-care.css";
 import "@/styles/pages/calorie-burn.css";
 import "@/styles/pages/workouts.css";
 import "@/styles/pages/weight.css";

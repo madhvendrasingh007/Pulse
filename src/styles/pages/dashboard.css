@@ -158,6 +158,7 @@
 .pd-grid { display: grid; gap: var(--pd-gap); }
 .pd-analytics { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
 .pd-two-column { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pd-single-column { grid-template-columns: minmax(0, 1fr); }
 
 /* ---------- panel header (fixes titles escaping boxes) ---------- */
 .pd-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
