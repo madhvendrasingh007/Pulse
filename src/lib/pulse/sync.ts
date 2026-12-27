@@ -9,7 +9,7 @@
  * then discarded their unsaved edits when the page was reloaded.
  */
 
-export const STATIC_SYNC_KEYS = ["pulse-habits", "pulse-weight-logs", "pulse-energy-profile", "pulse-exercise-burns", "pulse-calorie-targets", "pulse-nutrition-goals", "pulse-activity-factor", "pulse-events", "pulse-weekly-workouts", "pulse-workout-history", "pulse-workout-completions", "pulse-workout-week-history", "pulse-active-workout-week", "pulse-page-history", "pulse-history-auto-pages", "pulse-food-logs", "pulse-quick-dish-edits", "pulse-quick-dish-removed", "pulse-workout-template", "pulse-workout-focus", "pulse-face-routine", "pulse-theme"];
+export const STATIC_SYNC_KEYS = ["pulse-habits", "pulse-weight-logs", "pulse-energy-profile", "pulse-exercise-burns", "pulse-calorie-targets", "pulse-nutrition-goals", "pulse-activity-factor", "pulse-events", "pulse-weekly-workouts", "pulse-workout-history", "pulse-workout-completions", "pulse-workout-week-history", "pulse-active-workout-week", "pulse-page-history", "pulse-history-auto-pages", "pulse-food-logs", "pulse-quick-dish-edits", "pulse-quick-dish-removed", "pulse-workout-template", "pulse-workout-focus", "pulse-workout-alternatives", "pulse-face-routine", "pulse-theme"];
 const staticSet = new Set(STATIC_SYNC_KEYS);
 const BASE_KEY = "pulse-sync-base";
 const snapshotKeyPattern = /^pulse-snapshots-\d{4}-(0[1-9]|1[0-2])$/;
