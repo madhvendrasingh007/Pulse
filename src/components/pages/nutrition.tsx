@@ -11,14 +11,6 @@ import { localDay, fmt } from "@/lib/pulse/shared";
 import type { Food, CalorieDay } from "@/lib/pulse/shared";
 import { Empty } from "@/components/ui/empty-state";
 
-function oneQuickDish(food:Food):Food{
-  const match=food.amount.trim().match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
-  const quantity=match?Number(match[1]):1;
-  const unit=match?.[2]?.trim()||food.amount.trim()||"serving";
-  const divisor=quantity>0?quantity:1;
-  return{...food,amount:`1 ${unit}`,calories:Math.round(food.calories/divisor),protein:Math.round(food.protein/divisor*10)/10,carbs:Math.round(food.carbs/divisor*10)/10,fats:Math.round(food.fats/divisor*10)/10};
-}
-
 export function NutritionTracker({foods,foodLibrary,setFoods,quickCopyFood,nutrition,date,setDate,editFood,openFood,removeFood,history}:{foods:Food[];foodLibrary:Food[];setFoods:Dispatch<SetStateAction<Food[]>>;quickCopyFood:(food:Food)=>void;nutrition:{calories:number;protein:number;carbs:number;fats:number};date:string;setDate:(date:string)=>void;editFood:(food:Food)=>void;openFood:()=>void;removeFood:(id:string)=>void;history:CalorieDay[]}){
   const [quickEdits,setQuickEdits]=useState<Record<string,Food|null>>({});
   const [removedMarks,setRemovedMarks]=useState<Record<string,number>>({});
@@ -36,8 +28,8 @@ export function NutritionTracker({foods,foodLibrary,setFoods,quickCopyFood,nutri
     const edit=quickEdits[key];
     const removedAt=Object.prototype.hasOwnProperty.call(quickEdits,key)&&edit===null?(removedMarks[key]??1):0;
     if(removedAt&&(entry.createdAt??0)<=removedAt)return list;
-    return[...list,{key,food:oneQuickDish(edit??entry)}];
-  },[]).slice(0,20);
+    return[...list,{key,food:edit??entry}];
+  },[]).slice(0,30);
 
   const increaseFoodQuantity=(entry:Food)=>setFoods(all=>all.map(food=>{
     if(food.id!==entry.id)return food;
