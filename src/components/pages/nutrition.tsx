@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, Dispatch, SetStateAction } from "react";
 
 import { Bar, BarChart, CartesianGrid, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Apple, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Trash2 } from "lucide-react";
@@ -11,7 +11,15 @@ import { localDay, fmt } from "@/lib/pulse/shared";
 import type { Food, CalorieDay } from "@/lib/pulse/shared";
 import { Empty } from "@/components/ui/empty-state";
 
-export function NutritionTracker({foods,foodLibrary,quickCopyFood,nutrition,date,setDate,editFood,openFood,removeFood,history}:{foods:Food[];foodLibrary:Food[];quickCopyFood:(food:Food)=>void;nutrition:{calories:number;protein:number;carbs:number;fats:number};date:string;setDate:(date:string)=>void;editFood:(food:Food)=>void;openFood:()=>void;removeFood:(id:string)=>void;history:CalorieDay[]}){
+function oneQuickDish(food:Food):Food{
+  const match=food.amount.trim().match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
+  const quantity=match?Number(match[1]):1;
+  const unit=match?.[2]?.trim()||food.amount.trim()||"serving";
+  const divisor=quantity>0?quantity:1;
+  return{...food,amount:`1 ${unit}`,calories:Math.round(food.calories/divisor),protein:Math.round(food.protein/divisor*10)/10,carbs:Math.round(food.carbs/divisor*10)/10,fats:Math.round(food.fats/divisor*10)/10};
+}
+
+export function NutritionTracker({foods,foodLibrary,setFoods,quickCopyFood,nutrition,date,setDate,editFood,openFood,removeFood,history}:{foods:Food[];foodLibrary:Food[];setFoods:Dispatch<SetStateAction<Food[]>>;quickCopyFood:(food:Food)=>void;nutrition:{calories:number;protein:number;carbs:number;fats:number};date:string;setDate:(date:string)=>void;editFood:(food:Food)=>void;openFood:()=>void;removeFood:(id:string)=>void;history:CalorieDay[]}){
   const [quickEdits,setQuickEdits]=useState<Record<string,Food|null>>({});
   const [removedMarks,setRemovedMarks]=useState<Record<string,number>>({});
   const [editingQuick,setEditingQuick]=useState<string|null>(null);
@@ -28,8 +36,18 @@ export function NutritionTracker({foods,foodLibrary,quickCopyFood,nutrition,date
     const edit=quickEdits[key];
     const removedAt=Object.prototype.hasOwnProperty.call(quickEdits,key)&&edit===null?(removedMarks[key]??1):0;
     if(removedAt&&(entry.createdAt??0)<=removedAt)return list;
-    return[...list,{key,food:edit??entry}];
-  },[]).slice(0,12);
+    return[...list,{key,food:oneQuickDish(edit??entry)}];
+  },[]).slice(0,20);
+
+  const increaseFoodQuantity=(entry:Food)=>setFoods(all=>all.map(food=>{
+    if(food.id!==entry.id)return food;
+    const match=food.amount.trim().match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
+    const current=match?Number(match[1]):1;
+    const unit=match?.[2]?.trim()||food.amount.trim()||"serving";
+    const next=current+1;
+    const scale=next/Math.max(current,1);
+    return{...food,amount:`${next} ${unit}`,calories:Math.round(food.calories*scale),protein:Math.round(food.protein*scale*10)/10,carbs:Math.round(food.carbs*scale*10)/10,fats:Math.round(food.fats*scale*10)/10};
+  }));
 
   const isToday=date===localDay();
   const shift=(n:number)=>{const d=new Date(`${date}T12:00:00`);d.setDate(d.getDate()+n);setDate(localDay(d))};
@@ -77,7 +95,7 @@ export function NutritionTracker({foods,foodLibrary,quickCopyFood,nutrition,date
         <div className="nt-head"><div><h3>Food entries</h3><p>Meals logged for this day.</p></div><button className="nt-btn is-primary" onClick={openFood}><Plus size={15}/> Add food</button></div>
         {foods.length?<div className="nt-foods" key={date}>{foods.map((f,index)=><article className="nt-food" style={{"--i":index} as CSSProperties} key={f.id}>
           <span className="nt-food-icon"><Apple size={17}/></span>
-          <div className="nt-food-copy"><b>{f.name}</b><small>{f.amount}</small><span className="nt-food-macros"><i className="is-protein"/>P {fmt(f.protein)}g<i className="is-carbs"/>C {fmt(f.carbs)}g<i className="is-fats"/>F {fmt(f.fats)}g</span></div>
+          <div className="nt-food-copy"><b>{f.name}</b><span className="nt-food-amount-row"><small>{f.amount}</small><button type="button" className="nt-quantity-add" aria-label={`Increase ${f.name} quantity`} title={`Add one more ${f.name}`} onClick={()=>increaseFoodQuantity(f)}><Plus size={15}/></button></span><span className="nt-food-macros"><i className="is-protein"/>P {fmt(f.protein)}g<i className="is-carbs"/>C {fmt(f.carbs)}g<i className="is-fats"/>F {fmt(f.fats)}g</span></div>
           <strong className="nt-food-kcal">{fmt(f.calories)} <small>kcal</small></strong>
           <div className="nt-food-tools"><button className="nt-btn nt-btn-sm" onClick={()=>editFood(f)}><Pencil size={13}/> Edit</button><button className="nt-icon-btn is-danger" aria-label={`Delete ${f.name}`} title={`Delete ${f.name}`} onClick={()=>removeFood(f.id)}><Trash2 size={15}/></button></div>
         </article>)}</div>:<Empty message="Add your first meal or snack for this date." icon={Apple}/>}
@@ -86,9 +104,9 @@ export function NutritionTracker({foods,foodLibrary,quickCopyFood,nutrition,date
 
     {/* ===== Quick add ===== */}
     <section className="nt-panel nt-quick">
-      <div className="nt-head"><div><h3>Quick add a recent dish</h3><p>Tap a dish to copy its serving and nutrition to {date}.</p></div><Copy size={18} className="nt-head-icon"/></div>
+      <div className="nt-head"><div><h3>Quick add a recent dish</h3><p>Tap a dish to add it to the food log for {date}.</p></div><Copy size={18} className="nt-head-icon"/></div>
       {quickCopies.length?<div className="nt-quick-grid">{quickCopies.map(({key,food:item},index)=><article className="nt-quick-item" style={{"--i":index} as CSSProperties} key={key}>
-        <button type="button" className="nt-quick-card" onClick={()=>quickCopyFood(item)}><span className="nt-quick-name"><b>{item.name}</b><small>{item.amount}</small></span><strong>{fmt(item.calories)} kcal</strong><small>P {fmt(item.protein)}g · C {fmt(item.carbs)}g · F {fmt(item.fats)}g</small><span className="nt-quick-add" aria-hidden="true"><Plus size={14}/></span></button>
+        <button type="button" className="nt-quick-card" onClick={()=>quickCopyFood(item)}><span className="nt-quick-name"><b>{item.name}</b></span><strong>{fmt(item.calories)} kcal</strong><small>P {fmt(item.protein)}g · C {fmt(item.carbs)}g · F {fmt(item.fats)}g</small><span className="nt-quick-add" aria-hidden="true"><Plus size={14}/></span></button>
         <div className="nt-quick-actions"><button type="button" className="nt-btn nt-btn-sm" onClick={()=>{setEditingQuick(key);setQuickDraft({name:item.name,amount:item.amount,calories:String(item.calories),protein:String(item.protein),carbs:String(item.carbs),fats:String(item.fats)})}}><Pencil size={12}/> Edit</button><button type="button" className="nt-btn nt-btn-sm is-danger" aria-label={`Remove ${item.name} from quick dishes`} onClick={()=>{if(window.confirm(`Remove ${item.name} from quick dishes?`)){setRemovedMarks(marks=>{const next={...marks,[key]:Date.now()};localStorage.setItem("pulse-quick-dish-removed",JSON.stringify(next));return next});saveQuickEdits({...quickEdits,[key]:null})}}}><Trash2 size={12}/> Delete</button></div>
       </article>)}</div>:<p className="nt-note">Log a dish once and it will appear here for quick reuse.</p>}
       {editingQuick&&<div className="nt-editor"><h4>Edit quick dish</h4><div className="nt-editor-fields">{([ ["name","Dish name"],["amount","Serving size"],["calories","Calories"],["protein","Protein"],["carbs","Carbs"],["fats","Fat"] ] as const).map(([key,label])=><label key={key}>{label}<input type={key==="name"||key==="amount"?"text":"number"} min={key==="name"||key==="amount"?undefined:0} value={quickDraft[key]} onChange={event=>setQuickDraft({...quickDraft,[key]:event.target.value})}/></label>)}</div><div className="nt-editor-actions"><button type="button" className="nt-btn" onClick={()=>setEditingQuick(null)}>Cancel</button><button type="button" className="nt-btn is-primary" onClick={()=>{if(!quickDraft.name.trim())return;saveQuickEdits({...quickEdits,[editingQuick]:{id:`quick-${editingQuick}`,date,name:quickDraft.name.trim(),amount:quickDraft.amount.trim()||"1 serving",calories:Math.max(0,Number(quickDraft.calories)||0),protein:Math.max(0,Number(quickDraft.protein)||0),carbs:Math.max(0,Number(quickDraft.carbs)||0),fats:Math.max(0,Number(quickDraft.fats)||0)}});setEditingQuick(null)}}>Save dish</button></div></div>}

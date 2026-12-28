@@ -115,7 +115,13 @@
 .nt-food:hover .nt-food-icon{transform:scale(1.08) rotate(-4deg)}
 .nt-food-copy{min-width:0}
 .nt-food-copy b{display:block;font-size:14.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-food-amount-row{display:flex;align-items:center;gap:8px;min-width:0;margin-top:1px}
 .nt-food-copy small{display:block;margin-top:1px;color:var(--nt-muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-food-amount-row small{min-width:0;margin:0}
+.nt-quantity-add{display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;border:1px solid color-mix(in srgb,var(--nt-accent) 34%,var(--nt-border));border-radius:10px;background:color-mix(in srgb,var(--nt-accent) 10%,var(--nt-surface));color:var(--nt-accent);transition:background .2s,color .2s,transform .2s var(--nt-spring)}
+.nt-quantity-add:hover{background:var(--nt-accent);color:#fff;transform:scale(1.06)}
+.nt-quantity-add:active{transform:scale(.94)}
+.nt-quantity-add:focus-visible{outline:2px solid var(--nt-accent);outline-offset:2px}
 .nt-food-macros{display:flex;align-items:center;flex-wrap:wrap;gap:4px 5px;margin-top:5px;color:var(--nt-muted);font-size:12px;font-variant-numeric:tabular-nums}
 .nt-food-macros i{width:7px;height:7px;margin-left:6px;border-radius:50%}
 .nt-food-macros i:first-child{margin-left:0}
@@ -173,6 +179,7 @@
   .nt-macro em{display:none}
   /* No hover on touch: keep row tools visible and give each entry two rows */
   .nt-food{grid-template-columns:auto minmax(0,1fr) auto;padding:12px}
+  .nt-food-amount-row{gap:6px}
   .nt-food-tools{grid-column:2/-1;justify-content:flex-start;opacity:1;transform:none}
   .nt-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .nt-editor-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
